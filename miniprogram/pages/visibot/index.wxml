@@ -1,0 +1,75 @@
+<view class="page">
+  <view class="eyebrow">VISIBOT</view><view class="title">视觉任务</view>
+  <view class="error" wx:if="{{error}}">{{error}}</view>
+  <view class="card" wx:if="{{!connected}}"><view class="card-title">首次连接视觉设备</view><view class="note">微信自动获取用户身份，首次验证连接密码后自动登录。密码不保存在手机。</view><input value="{{authBase}}" data-field="authBase" bindinput="onAuthField" placeholder="HTTPS服务地址"/><input value="{{authDevice}}" data-field="authDevice" bindinput="onAuthField" placeholder="设备编号"/><input password value="{{connectionPassword}}" data-field="connectionPassword" bindinput="onAuthField" placeholder="连接密码（仅首次验证）"/><button class="primary" bindtap="onBindVision" loading="{{authBusy}}" disabled="{{authBusy}}">微信验证并绑定</button></view>
+  <button wx:if="{{connected}}" bindtap="onUnbindVision">解除微信视觉绑定</button>
+  <view class="card" wx:if="{{emptyDevices}}">当前课堂尚未获视觉设备授权，请联系设备管理员。</view>
+  <view class="card" wx:if="{{devices.length}}">
+    <picker range="{{devices}}" range-key="device_id" value="{{deviceIndex}}" bindchange="onDevice" disabled="{{creating || controlling}}"><view>设备：{{deviceId}} ▾</view></picker>
+    <view class="note">{{connected ? '状态已更新' : '状态未确认，请刷新'}}</view>
+    <view class="note">{{notice}}</view>
+    <button class="danger" bindtap="onStopAll" loading="{{stoppingAll}}" disabled="{{stoppingAll}}">停止设备后续动作</button>
+    <textarea class="goal" maxlength="1000" value="{{description}}" placeholder="例如：找到房间里的全部红气球，逐个对准拍照" bindinput="onDescription" />
+    <view class="note">文字找手机等物品默认“其他物品”；找人请明确选择人脸或人体。类别决定识别范围。</view>
+    <picker range="{{kinds}}" range-key="label" value="{{kindIndex}}" bindchange="onKind"><view class="picker-row">目标：{{kinds[kindIndex].label}} ▾</view></picker>
+    <picker range="{{quantities}}" value="{{quantityIndex}}" bindchange="onQuantity"><view class="picker-row">数量：{{quantities[quantityIndex]}} ▾</view></picker><input wx:if="{{quantityIndex===2}}" type="number" value="{{targetCount}}" bindinput="onTargetCount" placeholder="目标数量：1～64的整数"/><view class="note">指定数量按已完成目标计数；逐目标居中复核、亮灯2秒，结束回到已保存中位。目标不足显示尚差数量。</view>
+    <view class="note" wx:if="{{kindIndex === 2}}">人脸任务仅检测区域，不确认身份；现场拍摄须征得本人同意。</view>
+    <view wx:if="{{kindIndex === 3}}"><picker range="{{referenceModes}}" value="{{referenceModeIndex}}" bindchange="onReferenceMode"><view class="picker-row">匹配方式：{{referenceModes[referenceModeIndex]}} ▾</view></picker>
+      <view class="note">只匹配有清楚纹理的物品外观，不确认同一实体或人物身份。多主体时填写单一主体范围。</view>
+      <button bindtap="onChooseReference">选择参考图片</button><image wx:if="{{referencePreview}}" src="{{referencePreview}}" mode="widthFix" style="width:100%" />
+      <view class="note">主体框：左、上、宽、高，均为0～1。例如0.2,0.1,0.5,0.8。1代表整张图片。</view>
+      <input value="{{subject}}" bindinput="onSubject" placeholder="0,0,1,1" />
+      <checkbox-group bindchange="onSubjectConfirmed"><label><checkbox value="yes" checked="{{subjectConfirmed}}" />我已明确选定单一主体</label></checkbox-group>
+      <button bindtap="onUploadReference" disabled="{{creating || uploading}}" loading="{{uploading}}">上传选定主体</button><button bindtap="onLoadReferences">读取已上传参考图</button>
+      <picker range="{{references}}" range-key="label" value="{{referenceIndex}}" bindchange="onReference"><view>选用参考图：{{referenceId || '请选择'}} ▾</view></picker>
+      <button bindtap="onDeleteReference">删除选中参考图</button>
+    </view>
+    <view class="error" wx:if="{{error}}">{{error}}</view><view class="note">{{notice}}</view>
+    <button class="primary" loading="{{creating}}" disabled="{{creating || uploading || !connected}}" bindtap="onCreate">{{editing?'保存修改（不执行）':'保存目标任务'}}</button>
+  </view>
+  <view class="card" wx:if="{{deviceId}}"><view class="card-title">连续观察</view>
+    <button bindtap="onCamera" data-on="true">现场开启相机预览</button><button bindtap="onCamera" data-on="false">关闭预览</button>
+    <view class="preview-frame" wx:if="{{preview}}"><image src="{{preview}}" mode="aspectFit" /><view class="center-cross">＋</view><view wx:for="{{boxes}}" wx:key="index" class="target-box" style="{{item.style}}"></view></view>
+    <view class="note">{{status.camera_fresh ? '连续画面正常' : '相机未开启或画面断流'}} · {{observation.time}}</view><view class="note">{{observation.phaseLabel}} · 居中误差：{{observation.errorLabel}} · {{observation.scan_total ? "采样／识别进度：" : ""}}{{observation.scan_total ? observation.scan_index : ""}}{{observation.scan_total ? "/"+observation.scan_total : ""}}<text wx:if="{{task.result_summary.completion_basis==='live_centered_2s'}}"> · 连续稳定：{{observation.stable || 0}}/2秒</text></view>
+    <view class="note">隐藏页面或失联30秒后任务暂停。画面查询不会打开相机。</view>
+  </view>
+  <view wx:if="{{status.startup_check.message}}" class="note">{{status.startup_check.message}}</view><view class="card" wx:if="{{deviceId}}"><view class="card-title">现场标定确认（不运动）</view><view class="note">请在设备前手动回中，实测方向、视场、最小步长、回差及安全范围后填写。方向1/-1表示该轴正向转动能否将画面右侧／下侧目标移向中心。启用反馈自检后重启自动校验；不覆盖原默认中位。</view>
+    <view class="note">手动按钮会真实运动或拍照，只在设备前操作。任务尚未开始时可手动标定；已开始的任务须先停止／接管。</view><input value="{{manualAngle}}" type="number" bindinput="onManualAngle" placeholder="每步角度，建议从1度开始" />
+    <button bindtap="onManual" data-action="move" data-direction="center" disabled="{{controlling}}">手动回到已保存中位</button>
+    <view class="manual-buttons"><button bindtap="onManual" data-action="move" data-direction="left">向左</button><button bindtap="onManual" data-action="move" data-direction="right">向右</button><button bindtap="onManual" data-action="move" data-direction="up">向上</button><button bindtap="onManual" data-action="move" data-direction="down">向下</button></view>
+    <button bindtap="onManual" data-action="lights" data-on="true">打开照明灯</button><button bindtap="onManual" data-action="lights" data-on="false">关闭照明灯</button><button bindtap="onManual" data-action="capture" disabled="{{controlling || !status.camera_fresh}}">手动拍照（先开启预览）</button>
+    <view class="card-title">确认计划安全范围（无需测量视场）</view><view class="note">范围相对于已保存中位。新任务拍摄六点并逐张提交，最多两路识别与拍摄重叠；收齐六张识别后统一选目标，逐目标拍照复核、亮灯2秒，最后回到已保存中位。全部仅表示完成此计划，未测视场可能遗漏采样间隙。启用反馈自检后重启自动校验。</view>
+    <view wx:for="{{boundedFields}}" wx:key="key"><text>{{item.label}}</text><input type="text" value="{{item.value}}" data-key="{{item.key}}" bindinput="onBoundedField" /></view>
+    <view class="note">向右后物体在画面左移：水平1；向上后物体在画面下移：垂直-1。相反则填相反值。</view>
+    <checkbox-group bindchange="onBoundedConfirmed"><label><checkbox value="yes" checked="{{boundedConfirmed}}" />我在设备前，已用1°确认两个轴方向、整个范围安全且当前位置已知</label></checkbox-group><button bindtap="onBoundedSetup">确认限定范围（不运动）</button>
+    <view class="card-title">完整视场标定（多目标扫描使用）</view><view wx:for="{{calibrationFields}}" wx:key="key"><text>{{item.label}}</text><input type="text" value="{{item.value}}" data-key="{{item.key}}" bindinput="onCalibrationField" /></view>
+    <checkbox-group bindchange="onMeasured"><label><checkbox value="yes" checked="{{measured}}" />我在设备前，已完成测量并确认当前位置与安全范围</label></checkbox-group><button bindtap="onCalibrate">保存标定确认</button>
+  </view>
+  <view class="card" wx:if="{{task}}">
+    <view class="card-title">{{task.goal.description}}</view><view class="task-state">{{task.stateLabel}}</view><view class="note">需求：{{task.quantityLabel}}<text wx:if="{{task.result_summary.requested_count != null}}"> · 已完成 {{task.result_summary.succeeded}} · 尚差 {{task.result_summary.remaining_count}}</text></view>
+    <view class="note" wx:if="{{!status.execution_ready}}">{{status.not_ready_reason || '未完成现场标定，禁止自动运动'}}</view>
+    <view class="note" wx:if="{{task.completionSignalText}}">{{task.completionSignalText}}</view><view class="note" wx:if="{{task.result_summary.completion_basis==='live_centered_2s'}}">实景两轴误差≤3%且连续稳定2秒即定位完成，灯亮2秒后关闭；附加照片未复核，不影响定位结果。</view><view class="note" wx:if="{{task.result_summary.completion_basis==='snapshot_estimated'}}">六张照片估算对准，亮灯2秒关闭；新任务随后回正。未做实景居中复核，不另拍最终照片。</view><view class="note" wx:if="{{task.goal.execution_mode === 'paired_scan_as_you_go'}}">双图分组识别，结果照片两轴误差各≤3%；逐目标亮灯2秒。已扫描 {{task.paired_scan.cursor}} / {{task.paired_scan.total}} 个计划位置。</view><view class="note" wx:if="{{task.goal.execution_mode === 'scan_then_align'}}">{{task.paired_scan.version===3?'单目标就近寻找，验证成功即可提前结束；':'六点拍摄识别后统一选目标；'}}结果照片两轴误差各≤3%，逐目标亮灯2秒，最后回到已保存中位。已采样 {{task.paired_scan.cursor}} / {{task.paired_scan.total}}，已识别 {{task.paired_scan.checked}} 张。</view><view class="note">任务：{{task.task_id}}</view>
+    <view class="note" wx:if="{{task.state === 'paused' && status.calibration.mode === 'bounded' && task.goal.quantity === 'all' && task.goal.execution_mode !== 'paired_scan_as_you_go' && task.goal.execution_mode !== 'scan_then_align'}}">此历史流程继续执行全部目标需要完整视场标定；明确重新开始将采用新六点流程。</view>
+    <view wx:if="{{task.state === 'queued' || task.state === 'paused' || task.state === 'stopped' || task.state === 'failed' || task.state === 'completed' || task.state === 'interrupted'}}"><view class="note" wx:if="{{!connected}}">启动准备：尚未连接，请刷新设备状态。</view><view class="note" wx:if="{{!status.calibrated && !status.startup_check.message}}">启动准备：当前位置未知，请在现场手动回中。</view><view class="note" wx:if="{{!status.camera_active}}">启动准备：实时预览未开启，请点“现场开启预览”。</view><view class="note" wx:elif="{{!status.camera_fresh}}">启动准备：预览尚无新鲜画面，请等待或检查相机。</view><view class="note" wx:if="{{!status.execution_ready}}">{{status.startup_check.message || status.not_ready_reason || '首次使用请设置安全范围'}}</view></view>
+    <view class="note" wx:if="{{task.state === 'interrupted'}}">完成现场准备后可重新开始此任务；服务不会自动续跑。</view>
+    <button class="primary" bindtap="onControl" data-action="start" wx:if="{{task.state === 'queued'}}" disabled="{{controlling || task.state !== 'queued' || !status.execution_ready || !status.camera_fresh}}">开始自主任务</button>
+    <button bindtap="onControl" data-action="restart" wx:if="{{task.state === 'stopped' || task.state === 'completed' || task.state === 'failed' || task.state === 'interrupted'}}" disabled="{{controlling || !connected || (task.state !== 'stopped' && task.state !== 'completed' && task.state !== 'failed' && task.state !== 'interrupted') || !status.execution_ready || !status.camera_fresh}}">重新开始</button>
+    <button bindtap="onEdit">编辑任务</button><button wx:if="{{editing}}" bindtap="onCancelEdit">取消编辑</button><button bindtap="onControl" data-action="delete" disabled="{{controlling || !connected || task.state === 'running' || task.state === 'stopping' || task.state === 'awaiting_confirmation'}}">删除任务（保留照片）</button>
+    <button bindtap="onControl" data-action="pause" disabled="{{controlling || !connected || task.state !== 'running'}}">暂停</button>
+    <button bindtap="onControl" data-action="resume" disabled="{{controlling || !connected || task.state !== 'paused' || !status.execution_ready || !status.camera_fresh}}">继续</button>
+    <button class="danger" bindtap="onControl" data-action="stop" disabled="{{controlling}}">停止任务</button>
+    <button bindtap="onControl" data-action="takeover" disabled="{{controlling}}">结束任务并手动接管</button>
+    <view wx:for="{{task.targets}}" wx:key="target_id" class="event"><view>{{item.target_id}} · {{item.status}} · {{item.reason}}</view><view class="note">依据：{{item.evidence.adapter}}；参考图只作外观相似匹配</view>
+      <image wx:if="{{item.imagePath}}" src="{{item.imagePath}}" mode="widthFix" style="width:100%" bindtap="onTargetImage" data-name="{{item.photo || item.thumbnail}}" />
+      <button wx:if="{{item.thumbnail || item.photo}}" bindtap="onTargetImage" data-name="{{item.photo || item.thumbnail}}">查看目标图像／留证照片</button>
+      <view wx:if="{{item.status === 'pending_confirmation'}}"><button bindtap="onConfirm" data-id="{{item.target_id}}" data-accept="true">确认此候选</button><button bindtap="onConfirm" data-id="{{item.target_id}}" data-accept="false">排除此候选</button></view></view>
+    <button bindtap="onDeleteArtifacts">删除本任务图像（保留记录）</button>
+    <view class="event" wx:for="{{task.events}}" wx:key="sequence">{{item.sequence}} · {{item.label}}</view>
+  </view>
+  <view class="card" wx:if="{{history.length}}"><view class="card-title">历史任务</view><view class="event" wx:for="{{history}}" wx:key="task_id" data-id="{{item.task_id}}" bindtap="onHistory">{{item.goal.description}} · {{item.stateLabel}}</view></view>
+  <button class="secondary" bindtap="refreshStatus">刷新状态</button>
+  <include src="../../utils/english-nav.wxml" />
+</view>
+
+<view wx:if="{{task.result_summary.returned_origin}}">已返回本轮开始位置</view>
+<view wx:if="{{task.result_summary.returned_home}}">摄像头已回正</view>

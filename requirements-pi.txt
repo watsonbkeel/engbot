@@ -1,2 +1,5 @@
 httpx==0.28.1
 vosk==0.3.45
+
+# Visibot prefix-only phonetic wake normalization.
+pypinyin==0.55.0

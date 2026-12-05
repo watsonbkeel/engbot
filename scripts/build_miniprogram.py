@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the canonical six-page app; optionally merge into a new host-project copy."""
+"""Build the canonical app; optionally merge into a new host-project copy."""
 from __future__ import annotations
 import argparse
 import shutil
@@ -27,7 +27,7 @@ def build(output:Path,source:Path|None=None,connection:Path|None=None) -> Path:
 
 
 def main() -> int:
-    parser=argparse.ArgumentParser(description='默认输出独立六页小程序；可选非破坏性合并到原项目的新副本')
+    parser=argparse.ArgumentParser(description='默认输出独立七页小程序（含Visibot）；可选非破坏性合并到原项目的新副本')
     parser.add_argument('--source',type=Path,help='可选：原项目有 app.json 的根目录；保留其 app.js 与 tabBar')
     parser.add_argument('--output',type=Path,required=True,help='尚不存在的输出目录')
     parser.add_argument('--connection',type=Path,help='可选：显式加入本人连接文件；此输出不得公开分享')

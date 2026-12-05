@@ -1,0 +1,1 @@
+.onboarding{text-align:center}.onboarding button{margin:24rpx 0}.onboarding .card{text-align:left}.device-art{height:300rpx;display:flex;align-items:center;justify-content:center}.device-art image{height:200rpx;width:200rpx}.hero{font-size:48rpx;font-weight:600;margin:24rpx}

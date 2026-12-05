@@ -1,0 +1,12 @@
+# REVIEW TEMPLATE ONLY: replace the placeholder before use. Do not commit secrets.
+# nginx terminates TLS on :443 and forwards the WebSocket to this loopback port.
+bindAddr = "127.0.0.1"
+bindPort = 17001
+proxyBindAddr = "127.0.0.1"
+allowPorts = [{ single = 18765 }]
+maxPortsPerClient = 1
+auth.method = "token"
+auth.additionalScopes = ["HeartBeats", "NewWorkConns"]
+auth.token = "REPLACE_WITH_A_NEW_LONG_RANDOM_TOKEN"
+# TLS is terminated by nginx; this frps listener is loopback-only.
+transport.tls.force = false

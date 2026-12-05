@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Visibot 任务控制台</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--card:#121d31;--line:#263552;--text:#f4f7fb;--muted:#99a8c1;--accent:#4fd1c5;--accent2:#f4b860;--danger:#ff7b86}
+    [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0,#172844 0,#0b1220 48%);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+    main{width:min(960px,100%);margin:auto;padding:28px 18px 46px}.hero{display:flex;justify-content:space-between;gap:18px;align-items:end;margin-bottom:22px}.eyebrow{color:var(--accent);font-size:13px;letter-spacing:.16em}.hero h1{margin:5px 0 0;font-size:clamp(28px,7vw,48px);line-height:1.1}.hero p{color:var(--muted);margin:8px 0 0}.badge{border:1px solid var(--line);border-radius:99px;padding:8px 12px;color:var(--muted);white-space:nowrap}.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}.card{background:color-mix(in srgb,var(--card) 94%,transparent);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 15px 45px #0004}.card h2{font-size:18px;margin:0 0 15px}.position{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:18px}.position strong{font-size:30px;font-variant-numeric:tabular-nums}.position small{color:var(--muted);display:block}.move-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:380px;margin:0 auto}.move-grid button[data-dir="up"]{grid-area:1 / 2}.move-grid button[data-dir="left"]{grid-area:2 / 1}.move-grid button[data-dir="down"]{grid-area:2 / 2}.move-grid button[data-dir="right"]{grid-area:2 / 3}.button{min-height:48px;border:1px solid var(--line);background:#19263d;color:var(--text);border-radius:13px;padding:10px 12px;cursor:pointer;font:inherit;transition:.15s}.button:hover{border-color:var(--accent);transform:translateY(-1px)}.button:active{transform:translateY(1px)}.button.primary{background:var(--accent);color:#071317;border-color:var(--accent);font-weight:700}.button.warn{background:#34291b;border-color:#72582a;color:#ffdca1}.button.full{width:100%;margin-top:12px}.angle-row{display:flex;gap:10px;align-items:center;margin:16px 0}.angle-row label{color:var(--muted);font-size:14px}.angle-row input{width:100px;background:#0d1728;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px;font:inherit}.hint{font-size:13px;color:var(--muted);margin:12px 0 0}.switch-row{display:flex;gap:10px;flex-wrap:wrap}.photo{background:#0a101c;border:1px dashed var(--line);border-radius:14px;min-height:240px;display:flex;align-items:center;justify-content:center;overflow:hidden}.photo img{display:block;max-width:100%;max-height:420px}.empty{color:var(--muted);padding:25px;text-align:center}.status{min-height:24px;margin-top:16px;color:var(--accent)}.status.error{color:var(--danger)}.token{display:flex;gap:8px;margin-top:10px}.token input{flex:1;background:#0d1728;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px;font:inherit}.token button{white-space:nowrap}.footer{color:var(--muted);font-size:13px;margin-top:18px}.footer b{color:var(--text)}
+    .task-panel{margin-bottom:16px}.task-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.task-form label{min-width:0;display:grid;gap:6px;color:var(--muted);font-size:14px}.task-form .wide{grid-column:1/-1}textarea,select,.scope input{background:#0d1728;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:12px;font:inherit;max-width:100%}textarea{width:100%;min-height:85px;resize:vertical}.scope{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}.scope input{min-width:0;flex:1}.task-summary{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}.task-summary h3{margin:6px 0 12px;font-size:18px;overflow-wrap:anywhere}.task-state{color:var(--accent);font-weight:600}.events{font-size:14px;color:var(--muted);padding-left:22px;max-height:220px;overflow:auto}.history{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.button:disabled{opacity:.4;cursor:default;transform:none}.danger{color:var(--danger);border-color:#804451}.token input{min-width:0}.scope label{display:grid;gap:4px;flex:1;font-size:13px;color:var(--muted)}
+    @media(max-width:720px){main{padding:20px 14px 38px}.hero{align-items:start;flex-direction:column}.grid,.task-form{grid-template-columns:1fr}.card{padding:17px}.badge{align-self:flex-start}.position strong{font-size:26px}}
+  
+    main{width:min(960px,100%);padding:20px 18px 100px}.topbar{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:20;background:#0b1220ed;padding:8px 0;backdrop-filter:blur(14px)}h1{font-size:24px;margin:2px 0}.connection-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}.checklist{font-size:14px;color:var(--muted);margin:12px 0}.checklist button{background:none;border:0;color:inherit;font:inherit;padding:8px;min-height:44px;cursor:pointer}.connect-card{margin:10px 0 16px}summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--muted)}.preview-card{margin:16px 0}.viewport{position:relative;aspect-ratio:16/9;background:#050a12;border:1px solid var(--line);border-radius:20px;overflow:hidden}.viewport canvas,.viewport svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.preview-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}.stage{position:absolute;bottom:12px;right:12px;background:#0b1220d9;border:1px solid var(--line);padding:6px 10px;border-radius:9px;font-size:13px}.quick-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}.task-summary{border-top:0;padding-top:6px}.task-controls .more{position:relative}.more[open]{border:1px solid var(--line);border-radius:12px;padding:0 8px}.more button{display:block;width:100%;margin-bottom:6px}#targets{display:flex;gap:12px;overflow-x:auto}#targets>div{min-width:220px;max-width:280px}.history{max-height:160px;overflow:auto}.history button{font-size:13px}.maintenance{margin-top:20px}.maintenance>.grid{margin-bottom:16px}#referenceCanvas{touch-action:none;cursor:crosshair}#readiness,#taskReadiness{font-size:14px}.error{color:var(--danger)}input{max-width:100%}.card{min-width:0}
+    @media(max-width:720px){main{padding:10px 12px 112px}.quick-actions{position:fixed;bottom:0;left:0;right:0;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:30;background:#0b1220f2;border-top:1px solid var(--line);gap:8px}.quick-actions button{min-height:52px;padding:10px 6px}.viewport{border-radius:14px}.connect-card{padding:14px}.token{flex-wrap:wrap}.token input{width:100%}.connection-row .button{padding:6px 10px}.task-controls{gap:8px}.position{flex-wrap:wrap}.position strong{font-size:22px}}
+    .task-table-wrap{overflow:auto;max-height:520px;margin-top:12px;border:1px solid var(--line);border-radius:12px}.task-table{width:100%;border-collapse:collapse;text-align:left;font-size:14px;min-width:800px}.task-table th,.task-table td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}.task-table th{position:sticky;top:0;background:#19263d;z-index:1}.task-table tr.selected{background:#4fd1c512}.task-table td:first-child{max-width:260px;overflow-wrap:anywhere}.task-table .button{font-size:13px;min-height:38px;padding:6px 10px;margin:2px}.task-table small{display:block;color:var(--muted);margin-top:5px}#taskSearch{flex:1;min-width:160px;background:#0d1728;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+  </style>
+</head>
+<body data-access="device">
+<main>
+<p class="hint">可直接说“防空营长，找到一个充电宝并瞄准”；也可先喊“防空营长”，听到回应后再说目标。</p>
+  <header class="topbar"><div><span class="eyebrow">VISIBOT</span><h1>取景助手</h1></div><button class="button danger" id="stopAll">急停</button></header>
+  <div class="connection-row"><span class="badge" id="connection">未连接</span><button class="button" id="showConnection">连接设置</button><button class="button" id="claimControl" hidden>请求接管</button></div>
+  <div id="checklist" class="checklist" aria-live="polite"></div>
+  <p id="cloudInfo" class="hint">识别使用线上大模型；主模型不可用时切换备用。识别图片将发送给对应供应商。</p>
+  <details class="card connect-card" id="connectionPanel" open><summary>连接设备 / 更换凭证</summary><div class="scope" id="publicScope" hidden><label>学生编号<input id="studentId" autocomplete="off" placeholder="s001"></label><label>已授权设备编号<input id="deviceId" autocomplete="off" placeholder="camera-a"></label></div><div class="token"><input id="token" type="password" autocomplete="off" placeholder="粘贴设备控制凭证"><button class="button" id="connect">连接 / 刷新</button></div><p class="hint">凭证仅保存在当前浏览器标签页内，不写入网页文件。公网入口使用课堂家长凭证和管理员分配的设备编号。</p></details>
+
+  <section class="preview-card" aria-label="机器人实时视角"><div class="viewport"><canvas id="previewCanvas" width="640" height="360"></canvas><svg id="previewOverlay" viewBox="0 0 640 360" aria-hidden="true"><path d="M300 180h40M320 160v40" stroke="#4fd1c5" fill="none"/></svg><div class="preview-empty" id="previewEmpty">连接设备后开启画面</div><span class="stage" id="stage">待命</span></div><p id="previewInfo" class="hint">等待实时画面</p><p id="observationInfo" class="hint">尚无实时画面</p><div class="switch-row"><button class="button" id="cameraOn">开启画面</button><button class="button" id="cameraOff">关闭画面</button></div></section>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <p id="startupStatus" class="hint" role="status"></p>
+  <nav class="quick-actions" aria-label="取景操作"><button id="findPerson" class="button primary">找人体</button><button id="findFace" class="button">找人脸</button><button id="findReference" class="button">给图找它</button><button id="quickCapture" class="button">拍一张</button></nav>
+  <section class="card task-panel" id="tasks"><h2>配置目标并执行</h2><details id="newTask" open><summary>1. 选择目标，填写要求</summary><p class="hint">文字物品默认选择“其他物品”。找人请明确选择人脸或人体；人脸对准脸部，人体对准整个人。填写目标后点“保存并开始”。明确只找一个时先看当前朝向，再就近寻找，确认后即可居中复核；多个或全部目标仍按六点拍摄、识别和汇总。每个成功目标亮灯2秒，结束回到已保存中位。</p>
+    <p class="hint" id="readiness" hidden>先在设备前标定并开启预览，再开始任务。保存目标不会自行运动。</p>
+    <div class="task-form"><label class="wide" for="goal">目标描述<textarea id="goal" maxlength="1000" placeholder="例如：找到手机、桌上的遥控器"></textarea></label>
+      <label for="targetKind">目标类别<select id="targetKind"><option value="other">其他物品（按描述查找）</option><option value="face">人脸区域（对准脸部，不确认身份）</option><option value="person">人体（对准人体，不确认身份）</option><option value="bottle">瓶类</option><option value="red_balloon">红气球</option><option value="reference">参考图外观匹配</option></select></label>
+      <label for="quantity">查找数量<select id="quantity"><option value="all">计划范围内全部目标</option><option value="single">一个</option><option value="count">指定数量</option></select></label><label id="targetCountField" hidden for="targetCount">目标数量（1～64）<input id="targetCount" type="number" min="1" max="64" step="1" value="2" inputmode="numeric"></label></div>
+    <p class="hint">人脸任务只检测区域，不确认身份；现场拍摄须征得本人同意。</p>
+    <details id="referencePanel"><summary>给图找物品</summary><p class="hint">图片将发送到线上主模型，失败时转备用模型；仅按物品外观查找，不确认人物身份。纯色、反光、遮挡或大角度容易失败，外观相似不等于同一实体。</p><label>匹配方式<select id="referenceMode"><option value="semantic">物品外观（线上大模型）</option></select></label><input type="file" id="referenceFile" accept="image/jpeg,image/png"><canvas id="referenceCanvas" style="max-width:100%;width:500px" hidden></canvas>
+      <p class="hint">自动选主体后可拖动四角改框，或拖动画新框。留空框范围时自动选择主体。</p><input id="subjectBox" value="" hidden><input type="checkbox" id="subjectConfirmed" checked hidden><button class="button" id="autoSubject">自动选主体</button><button class="button" id="uploadReference">上传选定主体</button><select id="referenceSelect" aria-label="已上传参考图"><option value="">选择参考图</option></select><button class="button" id="deleteReference">删除选中参考图</button><p class="hint" id="referenceInfo"></p><p class="hint" id="referenceStatus" role="status" aria-live="polite">选图后自动给出主体；点「开始找」才会保存并启动。</p><img id="savedReferencePreview" alt="已保存参考图主体" style="max-width:100%;max-height:320px" hidden></details>
+    <p class="hint" id="faceSearchPlan" aria-live="polite"></p><p class="hint" id="goalReadiness" aria-live="polite"></p><button class="button warn" id="recoverCenter" hidden>现场恢复中位与已保存安全范围</button><div class="switch-row" style="margin-top:12px"><button class="button primary" id="startReference">保存并开始</button><button class="button" id="createTask">仅保存目标</button><button class="button" id="cancelEdit" hidden>取消编辑</button><button class="button" id="refreshTasks">刷新状态</button></div>
+    <p class="hint">指定数量按已完成目标计数；每个目标居中复核后亮灯2秒，结束回到已保存中位。目标不足会显示尚差数量。</p><p class="hint" id="createInfo" role="status" aria-live="polite">“保存并开始”会在现场确认后执行；“仅保存目标”不运动。</p></details><div class="task-summary"><h2>2. 当前任务与结果</h2><span class="task-state" id="taskState">暂无任务</span><h3 id="taskDescription"></h3><p class="hint" id="taskId"></p><p class="hint" id="taskQuantity"></p><p id="taskCompletionBasis" class="hint"></p><p id="taskPhotoStatus" class="hint"></p><p id="taskSignal" class="hint" aria-live="polite" hidden></p><p id="taskOutcome" class="hint error" role="status" aria-live="polite" hidden></p>
+      <div class="switch-row task-controls"><button class="button primary" id="taskStart">开始</button><button class="button primary" id="taskRestart">重新开始</button><button class="button" id="taskPause">暂停</button><button class="button primary" id="taskResume">继续</button><button class="button danger" id="taskStop">停止</button><button class="button" id="taskEdit">编辑任务</button><button class="button danger" id="taskDelete">删除任务</button><details class="more"><summary>更多</summary><button class="button warn" id="taskTakeover">结束并手动接管</button><button class="button" id="deleteArtifacts">删除本任务图像</button></details></div>
+      <p class="hint" id="taskReadiness" aria-live="polite">连接后显示启动准备条件。</p><button class="button" id="prepareTask" hidden>前往准备</button>
+      <div id="targets"></div>
+      <details><summary>执行日志</summary><ol class="events" id="taskEvents"></ol></details></div><h2>任务管理器</h2><p class="hint">每行直接查看、编辑、开始／继续、停止或删除。编辑仅保存；删除任务保留照片。显示最近50条。</p><div class="switch-row"><input id="taskSearch" aria-label="搜索任务" placeholder="搜索目标或任务编号"><select id="taskFilter" aria-label="筛选任务状态"><option value="">全部状态</option><option value="queued">待执行</option><option value="running">执行中</option><option value="paused">已暂停</option><option value="completed">已完成</option><option value="failed">未完成</option><option value="stopped">已停止</option><option value="interrupted">已中断</option></select></div><p class="hint" id="taskCount"></p><div class="task-table-wrap"><table class="task-table"><thead><tr><th scope="col">任务 / 编号</th><th scope="col">类别 / 数量</th><th scope="col">状态</th><th scope="col">更新时间</th><th scope="col">操作</th></tr></thead><tbody id="taskHistory"></tbody></table></div><p class="hint" id="taskTableEmpty" hidden>没有符合条件的任务</p>
+  </section>
+
+  <section class="card" id="volumePanel" style="margin-top:20px"><h2>音箱音量 <span id="volumeValue">待读取</span></h2><p class="hint">调节机器人当前音箱的声音，任务执行中也可调节。</p><label class="field" for="speakerVolume">播放音量<input id="speakerVolume" aria-label="音箱播放音量" type="range" min="0" max="100" step="1" value="0" disabled style="width:100%;accent-color:var(--accent)"></label><div class="switch-row"><button class="button" id="volumeDown" disabled>−10</button><button class="button" id="volumeUp" disabled>＋10</button><button class="button" id="volumeRefresh" disabled>刷新音量</button></div><p class="hint" id="volumeStatus" aria-live="polite">连接设备后读取实际音量。</p></section>
+  <section class="card" id="bluetoothPanel" style="margin-top:20px"><h2>蓝牙耳机 / 音箱</h2><p class="hint">连接的是机器人附近的设备。蓝牙音箱只负责播报，仍需麦克风；耳机收音须支持HFP，音质低于音乐模式。设备先进入配对模式，并断开手机连接。此处只切换本项目音频。</p><div class="switch-row"><button class="button" id="bluetoothRefresh">刷新蓝牙状态</button><button class="button" id="bluetoothPower" disabled>开启蓝牙</button><button class="button" id="bluetoothScan" disabled>扫描附近设备（约8秒）</button></div><p class="hint" id="bluetoothStatus" role="status" aria-live="polite">点击刷新检查机器人蓝牙；不会自动扫描或配对。内置蓝牙可能为云台串口关闭，可使用USB蓝牙适配器。</p><div class="task-form" style="margin-top:12px"><label>附近 / 已配对设备<select id="bluetoothDevice"><option value="">请先扫描或刷新</option></select></label><label>音频用途<select id="bluetoothProfile"><option value="a2dp">仅蓝牙播报（保留原麦克风）</option><option value="hfp">蓝牙耳机收音＋播报（HFP通话）</option></select></label></div><div class="switch-row" style="margin-top:12px"><button class="button" id="bluetoothPair" disabled>配对并信任</button><button class="button" id="bluetoothConnect" disabled>连接</button><button class="button primary" id="bluetoothSelect" disabled>使用所选音频用途</button><button class="button" id="bluetoothDisconnect" disabled>断开</button><button class="button" id="bluetoothTest" disabled>播放测试音</button><button class="button warn" id="bluetoothSystem" disabled>恢复原音频</button></div><p class="hint" id="bluetoothRoute">当前沿用原音频配置；连接成功后还需选择音频用途。</p></section>
+
+  <details id="maintenance" class="maintenance"><summary>高级 / 维修</summary><p class="hint">日常取景不需要填写视场。无编码器设备首次安装、断电或手动掰动后，须在现场恢复已知位置和安全范围；未知位置不允许运动。</p>
+  <section class="card task-panel"><h2>确认计划安全范围</h2><p class="hint">先手动回中并确认方向。以下范围相对于已保存的默认中位；无需测量墙面或视场。单目标从当前朝向就近寻找，验证成功可提前结束；多个或全部目标仍拍摄六点并汇总识别。逐目标拍照复核、亮灯2秒，最后回到已保存中位。“全部”表示完成计划范围，未测视场可能遗漏采样间隙。启用反馈自检后重启自动校验，未启用时需现场恢复。</p><div class="task-form"><label>向左范围（度）<input id="bound-left" type="number" value="60" min="0" max="180"></label><label>向右范围（度）<input id="bound-right" type="number" value="60" min="0" max="180"></label><label>向上范围（度）<input id="bound-up" type="number" value="30" min="0" max="120"></label><label>向下范围（度）<input id="bound-down" type="number" value="10" min="0" max="120"></label><label>水平响应方向（1/-1）<input id="bound-xsign" type="number" value="1"></label><label>垂直响应方向（1/-1）<input id="bound-ysign" type="number" value="-1"></label></div><p class="hint">现场点“向右”后静止物体往左移，水平填1；点“向上”后物体往下移，垂直填-1。效果相反则填相反值。</p><label><input type="checkbox" id="boundedConfirmed">我在设备前，已用1°验证两个轴方向，确认上述整个范围安全且当前位置已知</label><button class="button" id="saveBounded">确认限定范围（不运动）</button><p id="boundedInfo" class="hint"></p></section>
+  <section class="card task-panel"><details><summary>完整视场标定（多目标扫描使用）</summary><p class="hint">这里保存物理测量结果，不驱动云台，不覆盖原默认中位；启用位置反馈自检后，重启自动校验；首次安装或改变安装位置需重新确认范围。方向1表示向该轴正向转动能将画面右侧/下侧目标移向中心，反之填-1。</p><div class="task-form" id="calibrationFields"></div><label><input type="checkbox" id="measured">我在设备前，已测量视场、方向、最小步长、回差及安全范围，并确认当前位置</label><button class="button" id="saveCalibration">保存完整标定确认（不运动）</button></details></section>
+  <div class="grid">
+    <section class="card"><h2>云台方向</h2>
+      <div class="position"><div><small>当前位置</small><strong id="position">当前位置未知</strong></div><button class="button primary" id="center">回中校准</button></div>
+      <p class="hint" id="manualReadiness" aria-live="polite"></p><div class="move-grid"><button class="button" data-dir="up">↑<br>向上</button><button class="button" data-dir="left">←<br>向左</button><button class="button" data-dir="right">→<br>向右</button><button class="button" data-dir="down">↓<br>向下</button></div>
+      <div class="angle-row"><label for="angle">每次转动</label><input id="angle" type="number" min="1" max="180" step="1" value="30"><span class="hint">1–180°；云台会执行安全范围校验</span></div>
+      <button class="button full" id="saveCenter" disabled>将当前位置设为默认中位</button>
+      <p class="hint" id="defaultCenter">默认中位：尚未读取</p>
+      <p class="hint">保存中位不会移动摄像头，以后回中会到保存的位置。启用反馈自检的设备重启后读取实际角度；未启用时需现场恢复位置。手动调整过请勿直接保存旧软件坐标。</p>
+    </section>
+    <section class="card"><h2>照明与拍照</h2>
+      <div class="switch-row"><button class="button warn" id="lightOn">打开照明灯</button><button class="button" id="lightOff">关闭照明灯</button></div>
+      <button class="button primary full" id="capture">拍一张照片</button>
+      <p class="hint" id="captureHint">请先在上方“连续观察”中开启预览，再拍照。</p>
+      <div class="photo" id="photo"><div class="empty">拍照后，最近照片会显示在这里</div></div>
+      <div class="footer">当前灯光：<b id="lights">未知</b>　最近照片：<b id="latest">无</b></div>
+    </section>
+  </div>
+</details><footer class="footer">识别在线上执行，运动与停止保护在设备本机。离开页面或断网后，30秒无续约会暂停。旧照片保留；照片删除须明确操作。</footer>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const publicMode = Boolean(document.body && document.body.dataset.access === 'parent');
+  const tokenKey = publicMode ? 'visionParentToken' : 'visionToken';
+  const state = {token: sessionStorage.getItem(tokenKey) || '', busy: false, data: {}, connected: false, task:null, taskBusy:false, controlBusy:false, pending:null, timer:null, pollFailures:0, epoch:0};
+  const clientId=sessionStorage.getItem('visionClientId')||('client-'+Math.random().toString(36).slice(2)+Date.now().toString(36));sessionStorage.setItem('visionClientId',clientId);
+  const historyNodes=new Map(),eventNodes=new Map(),targetNodes=new Map(),imageCache=new Map();
+  const phaseLabels={photo_recheck_not_detected:'未识别到目标，原地复核',photo_recheck_service:'识别服务暂不可用，原地复核',photo_recheck_quality:'照片质量不合格，原地复核',photo_recheck_association:'目标关联未确认，原地复核',photo_recheck_ambiguous:'多个候选未确认，原地复核',single_sampling:'就近采样寻找一个目标',single_analyzing:'等待当前图像识别',single_targets:'确认单目标',stream_sampling:'六点拍摄并上传',stream_analyzing:'等待六张识别',stream_targets:'汇总目标',stream_supplement:'补充关联视角',stream_aligning:'正在对准目标',stream_verifying:'已到估算位置，正在复核',stream_signal:'提示灯亮2秒后关闭',finished:'本轮处理结束',paired_sampling:'双图分组采样',paired_analyzing:'本组两路识别',paired_supplement:'补充关联视角',paired_aligning:'正在对准目标',paired_verifying:'已到估算位置，正在复核',paired_signal:'提示灯亮2秒后关闭',returning_origin:'正在返回本轮原位',returning_home:'正在回正摄像头',estimated_move:'按六点照片估算角度调整',position_photo:'定位已完成，正在保存附加照片',completion_signal:'目标已确认，提示灯亮2秒后关闭',six_point_sampling:'六点快速采样',six_point_analyzing:'六张采样线上识别',estimated_align:'估算快速定位',capturing:'拍照中',verifying:'照片复核中',self_check:'设备自检',recognizing:'线上识别中，云台等待',reobserving:'画面已变化，正在重新观察',searching:'搜索目标',coarse_align:'粗定位',fine_align:'精定位',stabilizing:'稳定确认'};
+  const live = task => task && ['queued','running','paused','stopping','interrupted','awaiting_confirmation'].includes(task.state);
+  const startupMessage=()=>state.data.startup_check?.state!=='disabled'?(state.data.startup_check?.message||''):'';
+  function missingPreparation(goal=state.task?.goal){
+    const d=state.data,reasons=[];
+    if(!state.connected)return ['尚未连接设备，请点击“连接 / 刷新”'];
+    if(!d.calibrated&&!startupMessage())reasons.push('当前位置未知，请在现场点“回中校准”');
+    if(!d.camera_active)reasons.push('实时预览未开启，请点“现场开启预览”');
+    else if(!d.camera_fresh)reasons.push(d.camera_error||'预览尚无新鲜画面，请等待或检查相机');
+    if(!d.execution_ready)reasons.push(startupMessage()||(d.calibration?'已有安全范围；请在现场恢复已保存中位后复用，无需重填参数':'首次安装须在高级维修中确认安全范围'));
+    if(d.calibration?.mode==='bounded' && goal?.quantity==='all' && goal?.framing_version!==2 && !['paired_scan_as_you_go','scan_then_align'].includes(goal?.execution_mode))reasons.push('限定范围模式只找一个目标，全部目标需要完整视场标定');
+    if(d.camera_fresh && d.capabilities?.[goal?.target_kind]===false)reasons.push('该目标检测能力不可用，请检查模型');
+    if(state.operator?.occupied&&!state.operator.operator&&(live(state.data.active_task)||state.data.operation_in_progress))reasons.push('其他控制端正在操作，当前为观看模式');
+    if(d.operation_in_progress)reasons.push('当前设备动作尚未结束，请稍候');
+    return reasons;
+  }
+  function allowedControl(action){
+    const task=state.task;if(!task||state.controlBusy)return false;
+    if(state.operator?.occupied&&!state.operator.operator&&action!=='stop'&&(live(state.data.active_task)||state.data.operation_in_progress))return false;
+    if(action==='stop'||action==='takeover')return live(task)&&task.state!=='stopping';
+    if(action==='delete')return state.connected&&!['running','stopping','awaiting_confirmation','deleted'].includes(task.state);
+    if(action==='restart')return !state.busy&&!state.taskBusy&&missingPreparation({...task.goal,execution_mode:'scan_then_align'}).length===0&&['stopped','completed','failed','interrupted'].includes(task.state);
+    if(action==='pause')return state.connected&&task.state==='running';
+    if(action==='start'||action==='resume')return !state.busy&&!state.taskBusy&&missingPreparation(action==='start'?{...task.goal,execution_mode:'scan_then_align'}:task.goal).length===0&&task.state===(action==='start'?'queued':'paused');
+    return false;
+  }
+  function preparationTarget(){
+    if(!state.connected)return ['connect','连接设备'];
+    if(state.task?.state==='interrupted'&&missingPreparation().length)return ['taskStop','前往停止旧任务'];
+    if(!state.task)return ['goal','前往保存或选择任务'];
+    if(!state.data.execution_ready&&startupMessage())return state.data.startup_check.state==='checking'?null:['maintenance','查看自检问题'];
+    if(!state.data.calibrated)return ['center','前往回中校准'];
+    if(!state.data.camera_active)return ['cameraOn','前往开启预览'];
+    if(!state.data.camera_fresh)return ['refreshTasks','前往刷新画面状态'];
+    if(!state.data.execution_ready)return ['boundedConfirmed','前往确认安全范围'];
+    return null;
+  }
+  function readinessText(){
+    const task=state.task,missing=missingPreparation();
+    if(!task)return '请先保存或选择一个目标任务。'+missing.join('；');
+    if(task.state==='interrupted'&&missing.length)return '任务因服务重启中断，请先停止旧任务，完成准备后可直接重新开始，无需新建目标。';
+    if(task.state==='running')return '任务执行中，可暂停或停止；手动云台操作暂由任务占用。';
+    if(task.state==='stopping')return '正在停止，当前动作结束后释放控制权。';
+    if(task.state==='awaiting_confirmation')return '等待候选确认，当前不运动；确认候选后再继续。';
+    if(['stopped','completed','failed','interrupted'].includes(task.state))return '当前任务'+(labels[task.state]||task.state)+'。'+(missing.length?'重新开始前：'+missing.join('；'):'可点“重新开始”，会清空本轮目标重新搜索，旧结果保留在历史事件中。');
+    if(missing.length)return '尚不能'+(task.state==='paused'?'继续':'开始')+'：'+missing.join('；')+'。';
+    return task.state==='paused'?'准备已完成，可以继续；请确认现场安全。':'准备已完成，可以开始；请确认现场安全。';
+  }
+  const updateButtons = () => {
+    updateHistoryButtons();updateBluetoothButtons();updateVolumeButtons();
+    const preparing=state.task?.state==='queued' && Array.isArray(state.task.events) && !state.task.events.some(e=>e.kind==='started');
+    const viewer=Boolean(state.operator?.occupied&&!state.operator.operator&&(live(state.data.active_task)||state.data.operation_in_progress));
+    const blocked=state.busy || !state.connected || viewer || (live(state.task) && !preparing);
+    $('saveCenter').disabled = blocked || live(state.task) || !state.data.calibrated || publicMode;
+    ['center','lightOn','lightOff','capture'].forEach(id => {$(id).disabled=blocked;});
+    $('capture').disabled=blocked || (state.data.unified_control && !state.data.camera_fresh);
+    $('captureHint').textContent=state.data.camera_fresh?'预览正常，可手动拍照。':'请先在上方“连续观察”中开启预览，再拍照；无需更改物理标定。';
+    $('center').disabled=blocked || state.data.default_center===null;
+    document.querySelectorAll('[data-dir]').forEach(button => {button.disabled=blocked || !state.data.calibrated;});
+    $('createTask').disabled = state.startingGoal || state.controlBusy || state.taskBusy || state.busy || !state.connected || viewer;
+    for(const id of ['goal','targetKind','quantity','targetCount','referenceFile','referenceMode','referenceSelect'])$(id).disabled=Boolean(state.startingGoal);
+    for(const id of ['findPerson','findFace','findReference','quickCapture','startReference'])$(id).disabled=state.startingGoal||state.taskBusy||state.busy||state.controlBusy||!state.connected||viewer||['running','stopping','awaiting_confirmation','paused','interrupted'].includes(state.data.active_task?.state||state.task?.state);
+    const plan=state.data.face_search_plan;
+    $('faceSearchPlan').textContent=plan?.positions?'已保存中位六点参考：'+plan.positions.map(p=>'('+String(p[0]-plan.home.x)+'°, '+String(p[1]-plan.home.y)+'°)').join(' → ')+'，共6个参考位置。单目标先检查当前朝向并就近寻找；多个或全部目标按安全计划拍摄六点并汇总识别。复核结果照、各亮灯2秒，最后回到已保存中位。'+(plan.limited?'已按现有安全范围限幅。':''):('单个人脸六点准备：'+(plan?.reason||'待读取安全范围'));
+    $('targetCountField').hidden=$('quantity').value!=='count';
+    const draftMissing=missingPreparation({target_kind:$('targetKind').value,quantity:$('quantity').value,framing_version:2});
+    $('goalReadiness').textContent=draftMissing.length?'开始前需要：'+draftMissing.join('；'):'准备完成：一个目标就近寻找；多个或全部目标六点识别汇总 → 居中拍照复核 → 亮灯2秒 → 回到已保存中位。';
+    $('startupStatus').textContent=state.connected?startupMessage():'';
+    $('recoverCenter').hidden=!state.connected||state.data.calibrated||!state.data.default_center||state.data.startup_check?.state==='checking';
+    $('recoverCenter').disabled=blocked||Boolean(live(state.task)&&!preparing);
+    $('taskEdit').disabled=!state.connected||state.busy||state.taskBusy||state.controlBusy||!['queued','stopped','completed','failed','interrupted'].includes(state.task?.state);$('startReference').disabled=$('startReference').disabled||Boolean(state.editing);$('createTask').textContent=state.editing?'保存修改（不执行）':'仅保存目标';$('cancelEdit').hidden=!state.editing;
+    $('taskPause').hidden=state.task?.state!=='running';$('taskResume').hidden=state.task?.state!=='paused';
+    $('claimControl').hidden=!viewer;
+    $('uploadReference').disabled=state.taskBusy||state.busy||!state.connected;
+    const ended=['stopped','completed','failed','interrupted'].includes(state.task?.state);$('taskStart').hidden=ended;$('taskRestart').hidden=!ended;
+    for(const [id,action] of Object.entries({taskStart:'start',taskRestart:'restart',taskDelete:'delete',taskPause:'pause',taskResume:'resume',taskStop:'stop',taskTakeover:'takeover'}))$(id).disabled=!allowedControl(action);
+    const hint=readinessText();$('taskReadiness').textContent=hint;$('readiness').textContent=hint;$('readiness').hidden=missingPreparation().length===0;$('taskStart').title=hint;
+    const next=preparationTarget();$('prepareTask').hidden=!next||['running','stopping','awaiting_confirmation'].includes(state.task?.state);if(next)$('prepareTask').textContent=next[1];
+    $('manualReadiness').textContent=!state.connected?'尚未连接设备，请连接刷新。':(live(state.task)&&!preparing)?'当前任务占用控制权，请先停止任务或明确手动接管。':startupMessage()?(state.data.execution_ready?'位置与已保存范围已就绪，可直接对话下达任务。':startupMessage()):!state.data.calibrated?'方向键暂不可用：请先在现场点击“回中校准”；这会真实转动云台。':'手动方向控制已就绪；自动任务仍须开启预览并确认安全范围。';
+    $('boundedInfo').textContent=state.data.calibration?.mode==='bounded'?`已确认范围：X ${state.data.calibration.x_min}～${state.data.calibration.x_max}°，Y ${state.data.calibration.y_min}～${state.data.calibration.y_max}°；${state.data.execution_ready?'本次开机确认有效':startupMessage()||'须重新现场确认'}`:'';
+  };
+  $('prepareTask').onclick=()=>{const next=preparationTarget();if(!next)return;if(['center','boundedConfirmed'].includes(next[0]))$('maintenance').open=true;if(next[0]==='goal')$('newTask').open=true;$(next[0]).scrollIntoView?.({behavior:'smooth',block:'center'});$(next[0]).focus?.();};
+  const API_ROOT = location.pathname.startsWith('/vision/') ? '/vision/api' : '/api';
+  $('token').value = state.token;
+  $('publicScope').hidden=!publicMode;
+  $('studentId').value=sessionStorage.getItem('visionStudent') || '';
+  $('deviceId').value=sessionStorage.getItem('visionDevice') || '';
+  if(publicMode)$('token').placeholder='粘贴课堂家长凭证';
+  const setCreateInfo=(message,error=false)=>{$('createInfo').textContent=message;$('createInfo').className='hint'+(error?' error':'');};
+  const setReferenceStatus=(message,error=false)=>{$('referenceStatus').textContent=message;$('referenceStatus').className='hint'+(error?' error':'');};
+  const setStatus = (text, error = false) => { $('status').textContent = text; $('status').className = 'status' + (error ? ' error' : ''); };
+  const headers = () => ({'Authorization': 'Bearer ' + state.token, 'X-Vision-Client':clientId, 'Content-Type': 'application/json'});
+  const pathFor = path => publicMode ? '/api/vision/devices/'+encodeURIComponent(state.device)+path+'?student_id='+encodeURIComponent(state.student) : API_ROOT+path;
+  async function call(path, options = {}) {
+    if (!state.token) throw new Error('请先填写控制凭证');
+    const epoch=state.epoch;
+    const response = await fetch(pathFor(path), {...options, ...((options.signal||state.abort)?{signal:options.signal||state.abort.signal}:{}), headers: {...headers(), ...(options.headers || {})}});
+    let data = {}; try { data = await response.json(); } catch (_) {}
+    if(epoch!==state.epoch){const error=new Error('连接已切换');error.stale=true;throw error;}
+    if (!response.ok){const error=new Error(typeof data.detail==='string'?data.detail:'请求未完成');error.status=response.status;throw error;}
+    return data;
+  }
+  function render(data = {}) {
+    Object.assign(state.data, data); data = state.data;if(data.operator)state.operator=data.operator;
+    if(data.calibration?.mode==='bounded' && data.default_center && state.boundsEpoch!==state.epoch){
+      const c=data.calibration,h=data.default_center,values={left:h.x-c.x_min,right:c.x_max-h.x,up:c.y_max-h.y,down:h.y-c.y_min,xsign:c.x_sign,ysign:c.y_sign};
+      Object.entries(values).forEach(([k,v])=>{$('bound-'+k).value=String(v);});state.boundsEpoch=state.epoch;
+    }
+    $('defaultCenter').textContent = data.default_center ? `默认中位：X ${data.default_center.x}° · Y ${data.default_center.y}°` : '默认中位未设置或文件丢失，禁止回中，请恢复已确认的配置';
+    updateButtons();renderExecution();
+    $('position').textContent = data.calibrated ? `X ${data.x}° · Y ${data.y}°` : '当前位置未知（待回中确认）';
+    $('lights').textContent = data.lights_on === true ? '已打开' : data.lights_on === false ? '已关闭' : '未知';
+    $('latest').textContent = data.latest || '无';
+    $('connection').textContent=state.operator?.occupied&&!state.operator.operator?'已连接 · 观看模式':'已连接 · '+(data.camera_fresh?'相机正常':'相机待开启');
+    $('connectionPanel').open=!state.connected;renderChecklist();const provider=data.observation?.provider;$('cloudInfo').textContent=provider?('本次识别：'+provider.model+(provider.fallback_used?'（备用模型）':'（主模型）')):'线上识别：'+(data.capabilities?.model||'待连接')+'；主模型失败自动切换备用。识别图片发送给对应供应商。';
+  }
+  async function refresh() { const data = await call('/status'); state.connected = true; render(data); if(data.unified_control){await loadTasks();if(state.referencesEpoch!==state.epoch){await loadReferences();state.referencesEpoch=state.epoch;}await updateObservation(data);} if (data.latest && state.lastPhoto!==data.latest){await showPhoto(data.latest);state.lastPhoto=data.latest;} await releaseIdleControl();return data; }
+  async function showPhoto(name) {
+    $('photo').innerHTML = '<div class="empty">正在加载照片…</div>';
+    try {
+      const response = await fetch(pathFor('/photos/' + encodeURIComponent(name)), {headers: {'Authorization': 'Bearer ' + state.token}});
+      if (!response.ok) throw new Error('照片加载失败');
+      const img = new Image(); img.alt = '最近拍摄的照片'; const photoURL=URL.createObjectURL(await response.blob()); if(state.photoURL)URL.revokeObjectURL(state.photoURL); state.photoURL=photoURL; img.src=photoURL;
+      $('photo').innerHTML = ''; $('photo').appendChild(img);
+    } catch (e) { $('photo').innerHTML = '<div class="empty">照片加载失败，请刷新重试；无需重新拍照</div>'; }
+  }
+  async function action(fn) { if (state.busy) return; state.busy = true; updateButtons(); setStatus('正在执行…'); try { const data = await fn(); if (!data || typeof data !== 'object') throw new Error('设备返回数据为空'); render(data); if (data.name) await showPhoto(data.name); setStatus(data.message || '操作完成'); } catch (e) { if(e.status===401||e.status===403)state.connected=false;setStatus(e.message+'；本次结果未确认，保留上次状态。请刷新确认，不要重复发送动作。',true); } finally { state.busy = false; await releaseIdleControl();updateButtons(); } }
+  $('connect').onclick = () => { if (state.busy || state.taskBusy || state.controlBusy || state.stopBusy) return; closeLive();state.abort?.abort();state.abort=typeof AbortController==='function'?new AbortController():null;clearImageCache();state.epoch++;state.volume=null;state.volumeBusy=false;state.volumeStale=true;$('volumeValue').textContent='待读取';$('volumeStatus').textContent='连接设备后读取实际音量。';state.pageHidden=false;state.controlLeaseDisabled=false;state.controlLeaseSuspended=false;state.controlLeaseSnapshot=null;state.streamTasks=new Map();state.referenceSelection=(state.referenceSelection||0)+1;state.referenceData=null;state.uploadedSelection=null;state.referenceReading=false;state.referenceInvalid=false;clearSavedReference();state.connected = false; state.data = {};state.controlTasks=new Map();state.releaseFailed=false;state.bluetooth=null;state.bluetoothBusy=false;state.historyBusy=false;$('bluetoothDevice').textContent='';$('bluetoothStatus').textContent='请刷新蓝牙状态';$('bluetoothRoute').textContent='音频用途尚未读取'; state.task=null;state.editing=null; state.pending=null; state.stopPending=null;$('tasks').hidden=false;$('photo').textContent='尚未读取照片';if(state.photoURL){URL.revokeObjectURL(state.photoURL);state.photoURL=null;} state.token = $('token').value.trim(); state.student=$('studentId').value.trim(); state.device=$('deviceId').value.trim(); sessionStorage.setItem(tokenKey, state.token); sessionStorage.setItem('visionStudent',state.student); sessionStorage.setItem('visionDevice',state.device); return action(async()=>{const result=await refresh();openLive();await volumeOperation();return result;}); };
+  $('saveCenter').onclick = () => {
+    if (state.busy || !state.connected || !state.data.calibrated) return;
+    const {x, y} = state.data;
+    if (!window.confirm(`将软件位置 X ${x}°、Y ${y}° 设为默认中位？保存不会移动摄像头。请确认没有手动掰动过云台，当前位置确为所需朝向。`)) return;
+    action(() => call('/default-center', {method:'POST', body: JSON.stringify({x, y, confirmed:true})}));
+  };
+  const newId=()=> 'web-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,14);
+  async function manual(path, legacyBody, step) {
+    await ensureTaskControl();
+    if(publicMode && !state.data.unified_control)throw new Error('设备统一控制尚未启用');
+    return state.data.unified_control ? call('/commands',{method:'POST',body:JSON.stringify({request_id:newId(),expires_at:Date.now()/1000+15,steps:[step]})}) : call(path,{method:'POST',...(legacyBody?{body:JSON.stringify(legacyBody)}:{})});
+  }
+  $('center').onclick = () => action(() => manual('/center',null,{action:'move',direction:'center',angle:0}));
+  $('recoverCenter').onclick=async()=>{if($('recoverCenter').disabled||!window.confirm('云台将真实转到已保存中位，并复用已现场确认的方向与安全范围。请在设备前确认范围安全、没有改装或手动掰动。继续？'))return;await $('center').onclick();await action(refresh);};
+  document.querySelectorAll('[data-dir]').forEach(button => button.onclick = () => { const angle = Number($('angle').value); if (!Number.isInteger(angle) || angle < 1 || angle > 180) return setStatus('角度必须是 1–180 的整数', true); const move={direction:button.dataset.dir,angle}; action(() => manual('/move',move,{action:'move',...move})); });
+  $('lightOn').onclick = () => action(() => manual('/lights',{on:true},{action:'lights',on:true}));
+  $('lightOff').onclick = () => action(() => manual('/lights',{on:false},{action:'lights',on:false}));
+  $('capture').onclick = () => action(() => manual('/capture',null,{action:'capture'}));
+  const labels={queued:'待执行 · 尚未开始',running:'执行中',paused:'已暂停',awaiting_confirmation:'候选等待确认，当前不运动',stopping:'正在停止，等待当前硬件调用结束',stopped:'已停止',interrupted:'已中断，请停止旧任务并重新确认',completed:'已完成',failed:'失败／部分失败'};
+  const eventLabels={photo_recheck:'原地复核',photo_rejected:'结果照校验未通过',paired_estimate:'目标位置估算',photo_verified:'目标与居中校验通过',paired_correction:'修正目标位置',paired_signal_settled:'灯光执行结果',returning_home:'正在回正摄像头',returned_home:'摄像头已回正',snapshot_estimate:'照片角度估算',estimated_position_reached:'估算位置指令已完成（未实景复核）',position_confirmed:'实景人脸定位确认',photo_saved:'附加照片已保存（未复核）',photo_capture_failed:'定位完成，附加照片未保存',completion_signal:'完成提示灯',six_point_plan:'六点采样计划',search_sample:'已取得采样',sample_analyzed:'采样识别完成',six_point_selected:'选定最居中可信目标',scan_complete:'采样分析结束',edited:'任务已修改，旧结果存档',execution_upgraded:'本轮执行流程已更新',created:'已保存目标',pause:'暂停',resume:'继续等待',stop:'请求停止',takeover:'手动接管',interrupted:'服务中断',stopped:'已停止',started:'开始执行',motion_phase:'定位阶段',observation_retry:'画面变化，原地重新观察',failed:'执行失败',target_failed:'目标处理失败',finished:'本轮结束',restarted:'重新开始，上一轮结果已存档',delete:'任务已移除，照片保留'};
+  function taskFailure(task){
+    if(task?.state!=='failed')return '';
+    const roundStart=Math.max(0,...(task.events||[]).filter(e=>['restarted','edited'].includes(e.kind)).map(e=>e.sequence));
+    const event=[...(task.events||[])].reverse().find(e=>e.sequence>roundStart&&e.data?.reason&&['failed','target_failed','finished'].includes(e.kind));
+    return event?.data.reason||task.targets?.find(t=>t.reason&&t.status==='failed')?.reason||'本轮未完成，请查看执行日志。';
+  }
+  function renderTask(task) {
+    const sequence=value=>((value.events||[]).slice(-1)[0]||{}).sequence||0;
+    if(state.task && task.task_id===state.task.task_id && (task.generation<state.task.generation || (task.generation===state.task.generation && sequence(task)<sequence(state.task))))return;
+    if(state.controlTasks)state.controlTasks.set(task.task_id,task);
+    state.task=task; $('taskState').textContent=labels[task.state]||'未知状态'; $('taskDescription').textContent=task.goal.description; $('taskId').textContent='任务 '+task.task_id;
+    $('taskQuantity').textContent='需求：'+quantityText(task.goal)+(task.result_summary?.requested_count!=null?' · 已完成 '+(task.result_summary.succeeded||0)+' · 尚差 '+task.result_summary.remaining_count:'');
+    const roundStart=Math.max(0,...(task.events||[]).filter(e=>['restarted','edited'].includes(e.kind)).map(e=>e.sequence));
+    const signal=[...(task.events||[])].reverse().find(e=>['completion_signal','paired_signal_settled'].includes(e.kind)&&e.sequence>roundStart);
+    $('taskSignal').hidden=!signal;$('taskSignal').textContent=signal?(['failed','off_unknown'].includes(signal.data.state)?(signal.data.reason||'提示灯未确认，请现场检查'):signal.data.state==='cancelled'?'提示灯已中断，关闭已确认；照片保留':'完成提示灯指令已发送：开灯2秒后关闭'):'';
+    $('taskCompletionBasis').textContent=task.result_summary?.completion_basis==='snapshot_estimated'?(task.state==='completed'&&task.result_summary?.outcome==='success'?'照片估算定位已完成：调整后亮灯2秒再关闭；未做实景居中复核。':'六点照片估算角度后直接调整并提示灯，不追加实景复核。'):task.result_summary?.completion_basis==='live_centered_2s'?(task.state==='completed'&&task.result_summary?.outcome==='success'?'人脸定位已完成：实景两轴误差≤3%且连续稳定2秒。':'人脸任务按实景两轴误差≤3%且连续稳定2秒验收，照片独立记录。'):'';
+    if(task.goal.execution_mode==='paired_scan_as_you_go')$('taskCompletionBasis').textContent='双图分组扫描，结果照片两轴居中误差各≤3%；逐目标提示灯2秒。'+(task.result_summary?.returned_origin?' 已返回本轮开始位置。':'');
+    if(task.goal.execution_mode==='scan_then_align')$('taskCompletionBasis').textContent=(task.paired_scan?.version===3?'单目标就近搜索，验证成功即可提前结束；结果照片两轴误差各≤3%，亮灯2秒后回到已保存中位。':'六点拍摄逐张提交，最多两路识别与拍摄重叠；收齐六张识别后统一判断，逐目标居中拍照复核、各亮灯2秒，最后回正已保存中位。')+(task.result_summary?.returned_home?' 摄像头已回正。':'');
+    if(task.goal.execution_mode==='find_and_return')$('taskCompletionBasis').textContent+=(task.result_summary?.returned_home?' 摄像头已回正。':' 结束前会在安全条件满足时回正；停止或失去控制权时不追加运动。');
+    $('taskPhotoStatus').textContent=task.targets?.some(t=>t.photo_status==='not_requested')?'本轮保留六张采样，不另拍最终照片。':task.targets?.some(t=>t.photo_status==='failed')?(task.goal.execution_mode==='scan_then_align'?'结果照片未保存或复核未通过，目标未完成。':'定位结果已确认，附加照片未保存；可另行手动拍照。'):task.targets?.some(t=>t.photo_status==='saved_unreviewed')?'附加照片已保存，照片质量未复核。':'';
+    const failure=taskFailure(task);$('taskOutcome').hidden=!failure;$('taskOutcome').textContent=failure?'未完成原因：'+failure:'';
+    const feedback=task.task_id+':'+task.generation+':'+task.state;
+    if(state.taskFeedback!==feedback){state.taskFeedback=feedback;const notFound=[...(task.events||[])].reverse().find(e=>e.sequence>roundStart&&['search_failed','finished'].includes(e.kind)&&e.data?.failure_type==='not_found');if(notFound&&['running','failed'].includes(task.state)&&typeof window.alert==='function')window.alert('无法找到设定对象，任务结束');if(['failed','completed','stopped','paused','running','awaiting_confirmation'].includes(task.state))setStatus(failure?'任务未完成：'+failure:labels[task.state],Boolean(failure));}
+    syncEvents(task);renderTargets(task);renderExecution();updateButtons();
+  }
+  async function loadTasks() {
+    $('tasks').hidden=false; const history=await call('/tasks'); if(!Array.isArray(history.tasks))throw new Error('任务列表格式无效');
+    syncHistory(history.tasks);
+    const selected=history.tasks.find(t=>state.task&&t.task_id===state.task.task_id)||history.tasks[0];
+    if(selected)renderTask(await call('/tasks/'+selected.task_id));
+    else {state.task=null;$('taskState').textContent='暂无任务';$('taskDescription').textContent='';$('taskId').textContent='';$('taskQuantity').textContent='';$('taskCompletionBasis').textContent='';$('taskPhotoStatus').textContent='';$('taskSignal').hidden=true;$('taskOutcome').hidden=true;$('taskEvents').textContent='';updateButtons();}
+  }
+  function controlActionInProgress(){return Boolean(state.busy||state.taskBusy||state.controlBusy||state.startingGoal||state.stopBusy||state.historyBusy||state.bluetoothBusy||state.quickBusy);}
+  function unfinishedControlTask(){return live(state.data.active_task)||live(state.task)||[...(state.controlTasks||new Map()).values()].some(live);}
+  function currentControlTask(data=state.data){
+    const active=data.active_task;
+    if(!active)return Object.hasOwn(data,'active_task')?null:state.task?.state==='running'?state.task:null;
+    const snapshots=[active,state.controlLeaseSnapshot,state.controlTasks?.get(active.task_id),state.streamTasks?.get(active.task_id),state.task].filter(t=>t?.task_id===active.task_id&&t.state===active.state&&Number.isInteger(t.generation));
+    const generation=Math.max(0,...snapshots.map(t=>t.generation));
+    return {...active,...(generation?{generation}:{})};
+  }
+  function needsControlLease(){return !state.controlLeaseDisabled&&!state.controlLeaseSuspended&&state.operator?.operator===true&&(currentControlTask()?.state==='running'||state.data.operation_in_progress);}
+  function invalidateControlLease(){state.controlLeaseRevision=(state.controlLeaseRevision||0)+1;state.controlLeaseCancel?.();}
+  function stopControlLease(){if(state.controlLeaseTimer!=null)clearTimeout(state.controlLeaseTimer);state.controlLeaseTimer=null;invalidateControlLease();}
+  function startControlLease(){if(typeof setTimeout!=='function'||!state.token||state.controlLeaseDisabled||document.hidden||state.pageHidden||state.controlLeaseTimer!=null)return;state.controlLeaseTimer=setTimeout(controlLeaseTick,5000);}
+  async function controlLeaseTick(){
+    state.controlLeaseTimer=null;
+    if(document.hidden||state.pageHidden||state.controlLeaseDisabled||!state.token)return;
+    if(state.controlLeaseBusy||state.controlLeaseSuspended){startControlLease();schedule();return;}
+    const epoch=state.epoch,revision=state.controlLeaseRevision||0;
+    const controller=typeof AbortController==='function'?new AbortController():null;
+    let deadline,rejectDeadline;
+    const bounded=new Promise((_,reject)=>{rejectDeadline=reject;});
+    const cancel=()=>{controller?.abort();const error=new Error('续约已取消');error.cancelled=true;rejectDeadline(error);};
+    state.controlLeaseBusy=true;state.controlLeaseCancel=cancel;
+    const current=()=>epoch===state.epoch&&revision===(state.controlLeaseRevision||0)&&!document.hidden&&!state.pageHidden&&!state.controlLeaseSuspended;
+    const request=(path,options={})=>Promise.race([call(path,{...options,...(controller?{signal:controller.signal}:{})}),bounded]);
+    function controlLeaseTimeout(){controller?.abort();const error=new Error('控制续约请求超时');error.timedOut=true;rejectDeadline(error);}
+    deadline=setTimeout(controlLeaseTimeout,8000);
+    try{
+      // This small status read is independent of preview, history and UI selection.
+      const data=await request('/status');if(!current())return;
+      state.connected=true;render(data);
+      if(data.operator?.operator!==true)return;
+      let task=currentControlTask(data);if(task?.state!=='running')task=null;
+      if(!task&&!data.operation_in_progress)return;
+      const operator=await request('/operator',{method:'POST',body:JSON.stringify({renew:true})});if(!current())return;
+      state.operator=operator;state.data.operator=operator;updateButtons();
+      if(operator.operator!==true)return;
+      if(task){
+        // Task detail can contain large photo descriptors. Reuse the newest
+        // trusted generation and only read detail when no snapshot exists.
+        if(!Number.isInteger(task.generation)){
+          const ident=task.task_id;task=await request('/tasks/'+ident);if(!current())return;
+          if(task.task_id!==ident||task.state!=='running'||!Number.isInteger(task.generation))return;
+        }
+        state.controlLeaseSnapshot=task;
+        await request('/tasks/'+task.task_id+'/lease',{method:'POST',body:JSON.stringify({expected_generation:task.generation})});
+        if(!current())return;
+      }
+      state.lastControlLease=Date.now();
+    }catch(e){if(current()&&!e.cancelled){if(e.status===401||e.status===403){state.controlLeaseDisabled=true;state.connected=false;}if(e.status===409){state.controlLeaseSnapshot=null;state.controlLeaseSuspended=true;}setStatus('控制续约未确认，任务以设备状态为准；不会自动接管或重新开始。',true);}}
+    finally{clearTimeout(deadline);if(state.controlLeaseCancel===cancel)state.controlLeaseCancel=null;state.controlLeaseBusy=false;startControlLease();schedule();}
+  }
+  async function releaseIdleControl(){
+    if(state.releasePending||state.releaseFailed||!state.connected||state.operator?.operator!==true||controlActionInProgress()||unfinishedControlTask()||state.data.operation_in_progress)return;
+    invalidateControlLease();const epoch=state.epoch;
+    const pending=call('/operator',{method:'POST',body:JSON.stringify({release:true})});state.releasePending=pending;
+    try{const operator=await pending;if(epoch===state.epoch){state.operator=operator;state.data.operator=operator;updateButtons();}}
+    catch(e){if(epoch===state.epoch&&e.status!==409){state.releaseFailed=true;setStatus('控制权释放尚未确认，请刷新状态后再操作。',true);}}
+    finally{if(state.releasePending===pending)state.releasePending=null;}
+  }
+  async function ensureTaskControl(){
+    if(state.releasePending)await state.releasePending.catch(()=>{});state.releaseFailed=false;
+    if(!state.operator||state.operator.operator===true)return;
+    invalidateControlLease();
+    state.operator=await call('/operator',{method:'POST',body:JSON.stringify({idle_takeover:true})});
+    state.data.operator=state.operator;
+    if(state.operator?.operator!==true)throw new Error('设备有未结束任务或其他动作，未接管；请先查看当前任务。');
+  }
+  $('taskEdit').onclick=()=>{
+    if($('taskEdit').disabled||!state.task)return;
+    const task=state.task,g=task.goal;
+    state.editing={task_id:task.task_id,expected_generation:task.generation,expected_revision:Math.max(0,...(task.events||[]).map(e=>e.sequence))};
+    state.pending=null;state.savedGoal=null;state.referenceData=null;state.uploadedSelection=null;state.referenceSelection=(state.referenceSelection||0)+1;$('goal').value=g.description;$('targetKind').value=g.target_kind;$('quantity').value=g.quantity==='single'?'single':g.target_count!=null?'count':'all';$('targetCount').value=String(g.target_count??2);
+    if(g.reference_id)$('referenceSelect').value=g.reference_id;
+    $('newTask').open=true;$('referencePanel').open=g.target_kind==='reference';updateButtons();
+    setCreateInfo('正在编辑所选任务，保存修改不会执行。旧结果保留；保存后明确点击开始。');$('goal').focus?.();
+  };
+  $('cancelEdit').onclick=()=>{state.editing=null;state.pending=null;updateButtons();setCreateInfo('已取消编辑；任务未修改。');};
+  function requestedCount(goal){return goal.quantity==='single'?1:goal.target_count??null;}
+  function quantityText(goal){const count=requestedCount(goal);return count==null?'全部':goal.quantity==='single'?'一个':String(count)+'个';}
+  function quantityConflict(description,goal){return /^(?:(?:请|帮我|请帮我)\s*)?(?:(?:找到|寻找|找|搜索)\s*)?(?:一个|一部|一台|一只|一瓶|一位|1个)\s*[^，。！？\s]+/.test(String(description||'').trim())&&goal.quantity!=='single'&&goal.target_count!==1?'文字中的目标数量“一个”与数量选择冲突，请选择“一个”或修改描述':'';}
+  function quantityGoal(){const mode=$('quantity').value||'all';if(mode==='single')return {quantity:'single',target_count:1};if(mode==='all')return {quantity:'all',target_count:null};const raw=$('targetCount').value.trim();if(mode!=='count'||!/^\d+$/.test(raw)||Number(raw)<1||Number(raw)>64)throw new Error('指定数量须为1～64的整数');return {quantity:'all',target_count:Number(raw)};}
+  function categoryLabel(kind){return {other:'其他物品',face:'人脸',person:'人体',bottle:'瓶类',red_balloon:'红气球',reference:'参考图物品'}[kind]||'未选择';}
+  function categoryReview(kind,description){const label={face:'人脸',person:'人体'}[kind];return label?'当前类别：'+label+'。目标：'+description+'。将按'+label+'查找；如需找手机等物品，请取消并改选“其他物品”。确认使用此类别？':'';}
+  $('createTask').onclick=async()=>{
+    if(state.taskBusy||state.busy||!state.connected)return;
+    const description=$('goal').value.trim(); if(!description){setCreateInfo('无法保存：请先填写上方目标描述。',true);$('goal').focus?.();return;}
+    let quantity;try{quantity=quantityGoal();const conflict=quantityConflict(description,quantity);if(conflict)throw new Error(conflict)}catch(e){setCreateInfo(e.message,true);return;}
+    const review=categoryReview($('targetKind').value,description);if(review&&!state.startingGoal&&!window.confirm(review)){setCreateInfo('尚未保存；找物品请将目标类别改为“其他物品”。');return;}
+    state.taskBusy=true;updateButtons();setCreateInfo('正在保存目标…');
+    try{
+      if($('targetKind').value==='reference'){
+        if(state.referenceReading)throw new Error('图片正在读取，请稍候');
+        if(state.referenceInvalid)throw new Error('所选图片不可用，请重新选择');
+        if(state.referenceData){setCreateInfo('正在上传选定主体，成功后保存任务…');await uploadSelectedReference();}
+      }
+      const goal={description,target_kind:$('targetKind').value,...quantity,match_mode:'category',framing_version:2};
+      goal.execution_mode='scan_then_align';
+      if(goal.target_kind==='reference'){const ref=(state.references||[]).find(r=>r.reference_id===$('referenceSelect').value);if(!ref)throw new Error('请先选择图片、勾选单一主体后保存，或选用已上传参考图');Object.assign(goal,{match_mode:ref.match_mode||'appearance',reference_id:ref.reference_id,subject:ref.subject});}
+      const signature=JSON.stringify([goal,state.editing]);
+      await ensureTaskControl();
+      if(state.editing){const edit=state.editing;if(!state.pending||state.pending.signature!==signature)state.pending={signature,body:{request_id:newId(),...goal,...edit}};const {task_id,...body}=state.pending.body;renderTask(await call('/tasks/'+task_id+'/edit',{method:'POST',body:JSON.stringify(body)}));state.editing=null;state.pending=null;await loadTasks();setCreateInfo('任务已修改并回到待执行；旧结果保留，尚未运动。');return state.task;}
+      if(state.task?.state==='queued'&&((state.savedGoal?.signature===signature&&state.savedGoal.taskId===state.task.task_id)||Object.keys(goal).filter(k=>k!=='execution_mode').every(k=>k==='target_count'?requestedCount(goal)===requestedCount(state.task.goal):JSON.stringify(goal[k])===JSON.stringify(state.task.goal[k])))){setCreateInfo('复用已保存目标；可直接开始，无需重复新建。');return state.task;}
+      if(!state.pending||state.pending.signature!==signature)state.pending={signature,body:{request_id:newId(),...goal}};
+      renderTask(await call('/tasks',{method:'POST',body:JSON.stringify(state.pending.body)}));state.pending=null;state.savedGoal={signature,taskId:state.task.task_id};
+      const message='目标已保存并已选中；请按下方准备提示完成后点击开始，尚未运动。';setCreateInfo(message);setStatus(message);return state.task;
+    }catch(e){setCreateInfo('保存未完成：'+e.message+'。请修正后重试；任务请求重试保留原编号。',true);setStatus(e.message,true);}
+    finally{state.taskBusy=false;await releaseIdleControl();updateButtons();}
+
+  };
+  const pendingControls={};
+  async function control(action,confirmed=false) {
+    if(!allowedControl(action)){setStatus(readinessText(),true);return;}
+    if(action==='delete'&&!window.confirm('从任务列表移除该任务？记录和照片保留，删除照片须另行操作。'))return;
+    if(['start','resume','restart'].includes(action)&&!confirmed&&!window.confirm((action==='restart'?'重新搜索并执行，旧结果保留。':'开始／继续执行目标：'+state.task.goal.description+'。')+'设备将在已确认范围内运动并拍照，识别图片发送至线上主备模型。请确认现场安全及拍摄同意。'))return;
+    if(action==='takeover'&&!window.confirm('结束当前任务并释放控制权？已排队的任务动作将取消。'))return;
+    const id=state.task.task_id,key=id+':'+action;
+    const body=pendingControls[key]||(pendingControls[key]={request_id:newId(),action,...(['start','restart'].includes(action)?{execution_mode:'scan_then_align'}:{})});
+    state.controlLeaseSuspended=['stop','pause','takeover','delete'].includes(action);state.controlLeaseSnapshot=null;invalidateControlLease();state.controlBusy=true;updateButtons();try{if(action!=='stop'&&action!=='takeover')await ensureTaskControl();renderTask(await call('/tasks/'+id+'/control',{method:'POST',body:JSON.stringify(body)}));delete pendingControls[key];setStatus(taskFailure(state.task)?'任务未完成：'+taskFailure(state.task):labels[state.task.state]||'任务已删除，照片保留',state.task.state==='failed');if(action==='delete'){state.task=null;state.editing=null;await loadTasks();}}
+    catch(e){setStatus(e.message+'；结果未确认，请刷新状态。',true);}finally{state.controlBusy=false;await releaseIdleControl();updateButtons();}
+  }
+  $('taskStart').onclick=()=>control('start');$('taskRestart').onclick=()=>control('restart');$('taskDelete').onclick=()=>control('delete');$('taskPause').onclick=()=>control('pause');$('taskResume').onclick=()=>control('resume');$('taskStop').onclick=()=>control('stop');$('taskTakeover').onclick=()=>control('takeover');
+  $('stopAll').onclick=async()=>{if(state.stopBusy)return;state.controlLeaseSuspended=true;state.controlLeaseSnapshot=null;invalidateControlLease();state.stopBusy=true;$('stopAll').disabled=true;state.stopPending=state.stopPending||{request_id:newId()};try{const result=await call('/stop',{method:'POST',body:JSON.stringify(state.stopPending)});state.stopPending=null;setStatus(result.stopping?'正在停止，等待当前硬件调用结束。':'待执行动作已停止。');await loadTasks();}catch(e){setStatus(e.message+'；停止结果未确认，请刷新。',true);}finally{state.stopBusy=false;await releaseIdleControl();$('stopAll').disabled=false;}};
+  $('refreshTasks').onclick=()=>action(refresh);
+  async function poll() {
+    if(!state.token||!state.data.unified_control||document.hidden||state.pageHidden||state.pollBusy)return;
+    state.pollBusy=true;
+    try{if(!state.busy&&!state.taskBusy&&!state.controlBusy){await refresh();state.pollFailures=0;}}
+    catch(e){if(e.stale)return;if(e.status===401||e.status===403){state.connected=false;state.controlLeaseDisabled=true;stopControlLease();}state.pollFailures=Math.min(3,state.pollFailures+1);setStatus('更新失败，保留上次状态，正在重试；不会重新执行任务。',true);updateButtons();}
+    finally{state.pollBusy=false;schedule();}
+  }
+  function schedule(){if(typeof setTimeout!=='function')return;if(state.timer!==null)clearTimeout(state.timer);state.timer=null;if(document.hidden||state.pageHidden||state.controlLeaseDisabled||state.pollBusy)return;if(state.socket?.readyState===1&&Date.now()-(state.lastLiveMessage||0)<12000)return;state.timer=setTimeout(poll,Math.min(30000,(state.data.camera_active?1000:10000)*Math.pow(2,state.pollFailures)));}
+  const calibrationLabels={x:'当前位置X（度）',y:'当前位置Y（度）',x_min:'安全X下限',x_max:'安全X上限',y_min:'安全Y下限',y_max:'安全Y上限',fov_x:'实测水平视场（度）',fov_y:'实测垂直视场（度）',x_sign:'水平响应方向1/-1',y_sign:'垂直响应方向1/-1',min_step:'实测最小有效步长（整数度）',max_step:'自动每步上限（1～10度）',backlash:'实测回差（度）',overlap:'扫描重叠比例（0.3～0.8）'};
+  $('saveBounded').onclick=()=>action(async()=>{
+    if(!$('boundedConfirmed').checked)throw new Error('请先在现场确认方向和整个安全范围');
+    if(!state.data.calibrated||!state.data.default_center)throw new Error('请先在现场回中确认当前位置');
+    const v={};for(const key of ['left','right','up','down','xsign','ysign']){const raw=$('bound-'+key).value;if(raw==='')throw new Error('请填写限定范围和方向');v[key]=Number(raw);if(!Number.isInteger(v[key]))throw new Error('范围和方向须为整数');}
+    if(['left','right','up','down'].some(k=>v[k]<0)||![1,-1].includes(v.xsign)||![1,-1].includes(v.ysign))throw new Error('范围不能为负，方向须为1或-1');
+    const home=state.data.default_center;
+    const body={mode:'bounded',x:state.data.x,y:state.data.y,x_min:home.x-v.left,x_max:home.x+v.right,y_min:home.y-v.down,y_max:home.y+v.up,x_sign:v.xsign,y_sign:v.ysign,min_step:1,max_step:10,measured:false,range_confirmed:true,directions_confirmed:true};
+    await ensureTaskControl();const result=await call('/calibration',{method:'POST',body:JSON.stringify(body)});$('boundedConfirmed').checked=false;return {...result,message:'限定范围已确认，设备没有运动。开启预览后可开始单个目标任务。'};
+  });
+  Object.entries(calibrationLabels).forEach(([key,label])=>{const el=document.createElement('label');el.textContent=label;const input=document.createElement('input');input.id='cal-'+key;input.type='number';input.step='any';el.appendChild(input);$('calibrationFields').appendChild(el);});
+  $('saveCalibration').onclick=()=>action(async()=>{if(!$('measured').checked)throw new Error('请先在设备前完成测量与确认');const body={measured:true};Object.keys(calibrationLabels).forEach(k=>{const value=$('cal-'+k).value;if(value==='')throw new Error('请填写'+calibrationLabels[k]);body[k]=Number(value);});await ensureTaskControl();const result=await call('/calibration',{method:'POST',body:JSON.stringify(body)});$('measured').checked=false;return result;});
+  $('cameraOn').onclick=()=>action(async()=>{await ensureTaskControl();return call('/camera',{method:'POST',body:JSON.stringify({on:true})});});
+  $('cameraOff').onclick=()=>action(async()=>{await ensureTaskControl();return call('/camera',{method:'POST',body:JSON.stringify({on:false})});});
+  async function imageBlob(path){const epoch=state.epoch;const response=await fetch(pathFor(path),{cache:'no-store',headers:{Authorization:'Bearer '+state.token}});if(!response.ok)throw new Error('图像请求失败');const blob=await response.blob();if(epoch!==state.epoch)throw new Error('连接已切换');return blob;}
+  function renderExecution(){
+    const selected=state.task,o=state.data.observation||{},active=state.data.active_task;
+    const running=active?.state==='running'&&(selected?.task_id!==active.task_id||selected.state==='running') || (!('active_task' in state.data)&&selected?.state==='running');
+    const same=running&&o.task_id===(active?.task_id||selected?.task_id)&&(!selected||selected.task_id!==o.task_id||o.generation===selected.generation);
+    $('stage').textContent=running?(same?phaseLabels[o.phase]||'执行中':'执行中'):['paused','stopping','awaiting_confirmation'].includes(active?.state)?labels[active.state]:'待命';
+    if(!running){$('observationInfo').textContent=state.data.camera_fresh?'待命 · 连续预览，尚未锁定目标；可开始新任务，历史结果保留。':state.data.camera_error||'相机未开启或画面已断流';drawOverlay({});}
+  }
+  async function updateObservation(data){
+    const o=data.observation||{};
+    const tracking=state.task?.state==='running'&&o.target_id&&Number.isFinite(o.error_x)&&Number.isFinite(o.error_y);
+    const targetInfo=tracking?`锁定 ${o.target_id} · 误差 ${(o.error_x*100).toFixed(1)}%, ${(o.error_y*100).toFixed(1)}% · 稳定帧确认 ${o.stable_seconds||0}秒`:`${o.detections?.length?'检出 '+o.detections.length+' 个候选，尚未锁定':'未检出目标或当前仅预览，尚未锁定'} · 居中误差：待测量`;
+    const activeObservation=state.task?.state==='running'&&o.task_id===state.task.task_id&&o.generation===state.task.generation;
+    const phase=activeObservation?phaseLabels[o.phase]||'执行中':'连续观察';
+    $('observationInfo').textContent=data.camera_fresh?`${state.task?.state==='paused'?'任务已暂停':phase}${activeObservation&&o.scan_total?' · '+(o.phase==='six_point_analyzing'?'已识别':'已采样')+' '+o.scan_index+'/'+o.scan_total:''}${activeObservation&&o.recognition_attempt?' · 识别尝试 '+o.recognition_attempt+'/'+o.recognition_attempt_limit:''} · 更新 ${new Date((o.captured_at||0)*1000).toLocaleTimeString()} · ${targetInfo}`:(data.camera_error||'相机未开启或画面已断流，不使用旧画面执行');
+    $('previewEmpty').hidden=Boolean(data.camera_fresh);drawOverlay(activeObservation?o:{});renderExecution();
+    if(state.socket)return;
+    $('previewCanvas').hidden=false;
+    if(!data.camera_fresh)return;
+    const request=state.previewRequest=(state.previewRequest||0)+1;const blob=await imageBlob('/preview.jpg'),url=URL.createObjectURL(blob),img=new Image(),epoch=state.epoch;
+    img.onload=()=>{try{if(epoch!==state.epoch||state.socket||request!==state.previewRequest)return;const ctx=$('previewCanvas').getContext('2d');ctx.drawImage(img,0,0,640,360);ctx.strokeStyle='#4fd1c5';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(300,180);ctx.lineTo(340,180);ctx.moveTo(320,160);ctx.lineTo(320,200);ctx.stroke();(o.detections||[]).forEach(d=>{const [x,y,w,h]=d.box;ctx.strokeRect(x*640,y*360,w*640,h*360);});}finally{URL.revokeObjectURL(url);}};img.onerror=()=>URL.revokeObjectURL(url);img.src=url;
+  }
+  let referenceImage=null,firstCorner=null;
+  $('referenceFile').onchange=()=>{
+    state.referenceData=null;state.uploadedSelection=null;state.referenceReading=false;state.subjectEdited=false;$('subjectConfirmed').checked=true;$('subjectBox').value='';
+    const selection=state.referenceSelection=(state.referenceSelection||0)+1,file=$('referenceFile').files[0];
+    if(!file){setReferenceStatus('未选择新图片，可选用已上传参考图。');return;}
+    $('targetKind').value='reference';
+    if(file.size>4000000){setReferenceStatus('图片超过4MB，请缩小后重选。',true);state.referenceInvalid=true;return;}
+    state.referenceInvalid=false;state.referenceReading=true;setReferenceStatus('正在读取图片…');
+    const reader=new FileReader();reader.onerror=()=>{if(selection!==state.referenceSelection)return;state.referenceReading=false;state.referenceInvalid=true;setReferenceStatus('图片读取失败，请重新选择。',true);};
+    reader.onload=()=>{
+      if(selection!==state.referenceSelection)return;
+      state.referenceData=String(reader.result).split(',')[1];state.referenceReading=false;setReferenceStatus('图片已选择，正在自动选择主体；可拖框修改后开始找。保存任务不会运动。');
+      const img=new Image();img.onload=()=>{if(selection!==state.referenceSelection)return;referenceImage=img;firstCorner=null;const canvas=$('referenceCanvas');canvas.width=640;canvas.height=Math.round(640*img.height/img.width);canvas.hidden=false;canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);drawSubject();};
+      img.onerror=()=>{if(selection!==state.referenceSelection)return;state.referenceData=null;state.referenceInvalid=true;setReferenceStatus('图片无法解码，请选择JPEG或PNG。',true);};img.src=reader.result;state.proposal=proposeSubject(selection);
+    };reader.readAsDataURL(file);
+  };
+  $('referenceCanvas').onclick=()=>{};
+  async function loadReferences(){const result=await call('/references');state.references=Array.isArray(result.references)?result.references:[];const selected=$('referenceSelect').value;$('referenceSelect').textContent='';state.references.forEach(r=>{const option=document.createElement('option');option.value=r.reference_id;option.textContent=r.reference_id.slice(0,8)+' · '+r.width+'×'+r.height;$('referenceSelect').appendChild(option);});if(state.references.some(r=>r.reference_id===selected))$('referenceSelect').value=selected;await showSavedReference();}
+  function clearSavedReference(){if(state.savedRefURL)URL.revokeObjectURL(state.savedRefURL);state.savedRefURL=null;$('savedReferencePreview').hidden=true;$('savedReferencePreview').removeAttribute?.('src');}
+  async function showSavedReference(){
+    clearSavedReference();const id=$('referenceSelect').value,epoch=state.epoch;
+    const record=(state.references||[]).find(r=>r.reference_id===id);$('referenceInfo').textContent=id?((record?.match_mode==='face'?'旧头像模式不可用；请改用匿名人脸区域任务。':'外观相似，不确认同一实体。')+'参考图编号：'+id):'尚无参考图';
+    if(!id)return;
+    try{const blob=await imageBlob('/references/'+id+'/image');if(epoch!==state.epoch||id!==$('referenceSelect').value)return;state.savedRefURL=URL.createObjectURL(blob);$('savedReferencePreview').src=state.savedRefURL;$('savedReferencePreview').hidden=false;}
+    catch(e){if(epoch===state.epoch)$('referenceInfo').textContent='参考图加载失败，请重新连接刷新';}
+  }
+  $('targetKind').onchange=()=>{if($('targetKind').value!=='reference'){state.referenceData=null;state.uploadedSelection=null;state.referenceInvalid=false;state.referenceReading=false;state.referenceSelection=(state.referenceSelection||0)+1;setReferenceStatus('已切换类别；当前头像不会用于此类别任务。人脸类别寻找任意人脸，不确认本人身份。');}};
+  $('referenceSelect').onchange=()=>{state.referenceData=null;state.referenceInvalid=false;state.referenceReading=false;state.referenceSelection=(state.referenceSelection||0)+1;return showSavedReference();};
+  async function uploadSelectedReference(){
+    if(state.referenceReading)throw new Error('图片正在读取，请稍候');
+    if(state.referenceInvalid)throw new Error('所选图片不可用，请重新选择');
+    if(!state.referenceData)throw new Error('请选择图片');
+    if(state.proposal)await state.proposal;
+    if(state.proposalError)throw state.proposalError;
+    const raw=($('subjectBox').value||'0,0,1,1').split(','),subject=raw.map(Number),match_mode=$('referenceMode').value||'appearance';
+    if(raw.length!==4||raw.some(v=>!v.trim())||subject.some(v=>!Number.isFinite(v))||subject[0]<0||subject[1]<0||subject[2]<=0||subject[3]<=0||subject[0]+subject[2]>1||subject[1]+subject[3]>1)throw new Error('主体范围无效，请填写0～1的x,y,宽,高');
+    const selection=state.referenceSelection,epoch=state.epoch,key=JSON.stringify([selection,subject,match_mode]);
+    let ref=state.uploadedSelection?.key===key?state.uploadedSelection.record:null;
+    if(!ref){setReferenceStatus('正在上传选定主体…');ref=await call('/references',{method:'POST',body:JSON.stringify({data:state.referenceData,subject,match_mode})});
+      if(epoch!==state.epoch||selection!==state.referenceSelection)throw new Error('图片或连接已切换，请重新保存');
+      state.uploadedSelection={key,record:ref};
+    }
+    // The successful upload result is sufficient to select the saved subject;
+    // a failed optional thumbnail request must not discard a successful upload.
+    state.references=[ref,...(state.references||[]).filter(r=>r.reference_id!==ref.reference_id)];
+    $('referenceSelect').textContent='';state.references.forEach(r=>{const option=document.createElement('option');option.value=r.reference_id;option.textContent=r.reference_id.slice(0,8)+' · '+r.width+'×'+r.height;$('referenceSelect').appendChild(option);});
+    $('referenceSelect').value=ref.reference_id;$('targetKind').value='reference';await showSavedReference();
+    setReferenceStatus('主体已上传；仅匹配物品外观，不确认人物身份。');return ref;
+  }
+  $('uploadReference').onclick=async()=>{
+    if(state.busy||state.taskBusy||!state.connected)return;
+    state.busy=true;updateButtons();
+    try{await uploadSelectedReference();setStatus('参考图主体已上传，尚未保存任务。');}
+    catch(e){setReferenceStatus('上传未完成：'+e.message,true);setStatus(e.message,true);}
+    finally{state.busy=false;updateButtons();}
+  };
+  $('deleteReference').onclick=()=>action(async()=>{const id=$('referenceSelect').value;if(!id||!window.confirm('删除选中的参考图？'))return {};const result=await call('/references/'+id,{method:'DELETE'});state.uploadedSelection=null;state.referenceData=null;await loadReferences();return result;});
+  $('deleteArtifacts').onclick=()=>action(async()=>{if(!state.task||!window.confirm('删除本任务的观察图及照片？任务记录保留。'))return {};const result=await call('/tasks/'+state.task.task_id+'/artifacts',{method:'DELETE'});await loadTasks();return result;});
+  function renderTargets(task){
+    const wanted=new Set();
+    (task.targets||[]).forEach(t=>{const key=task.task_id+':'+t.target_id;wanted.add(key);let card=targetNodes.get(key);
+      if(!card){const section=document.createElement('div'),title=document.createElement('p');section.appendChild(title);card={section,title};targetNodes.set(key,card);$('targets').appendChild(section);}
+      card.title.textContent=t.target_id+' · '+t.status+(t.best_effort?' · 尽力居中，误差 '+(100*t.centering_error).toFixed(1)+'%':'')+' '+(t.reason||'');
+      const name=t.photo||t.thumbnail;if(name&&(card.name!==name||(card.expires&&card.expires<Date.now()))){card.name=name;card.expires=Date.now()+240000;if(!card.img){card.img=document.createElement('img');card.img.alt=t.target_id+' 目标图像';card.img.style='width:100%;display:block;border-radius:12px';card.section.appendChild(card.img);}const epoch=state.epoch;cachedImage('/assets/'+name).then(url=>{if(epoch===state.epoch&&targetNodes.get(key)===card)card.img.src=url;}).catch(()=>{card.img.alt='图像加载失败，可刷新重试';card.name=null;});}
+      if(t.status==='pending_confirmation'&&!card.buttons){card.buttons=[true,false].map(accept=>{const button=document.createElement('button');button.className='button';button.textContent=accept?'选择此候选':'排除此候选';button.onclick=()=>action(async()=>{const result=await call('/tasks/'+task.task_id+'/confirm',{method:'POST',body:JSON.stringify({request_id:newId(),target_id:t.target_id,accept})});renderTask(result);return {message:'候选已处理；全部处理后可继续。'};});card.section.appendChild(button);return button;});}
+      if(t.status!=='pending_confirmation'&&card.buttons){card.buttons.forEach(b=>b.remove?.());card.buttons=null;}
+    });
+    for(const [key,card] of targetNodes)if(!wanted.has(key)){card.section.remove?.();targetNodes.delete(key);}
+  }
+  if(window.addEventListener){window.addEventListener('pagehide',()=>{state.pageHidden=true;invalidateVolume();closeLive();state.abort?.abort();clearImageCache();clearSavedReference();if(state.timer!==null)clearTimeout(state.timer);if(state.photoURL)URL.revokeObjectURL(state.photoURL);});document.addEventListener('visibilitychange',()=>{if(document.hidden){invalidateVolume();closeLive();if(state.timer!==null)clearTimeout(state.timer);}else{state.pageHidden=false;volumeOperation();openLive();startControlLease();if(!state.socket||state.socket.readyState!==1)poll();}});}
+  function renderChecklist(){
+    const items=[['连接',state.connected,'showConnection'],['相机',state.data.camera_fresh,'cameraOn'],['安全准备',state.data.execution_ready,'maintenance']];
+    // Stable keyed controls, one checklist for the whole page.
+    if(!$('checklist')._items){$('checklist')._items=items.map(([label,,target])=>{const button=document.createElement('button');button.onclick=()=>{if(target==='maintenance')$('maintenance').open=true;if(target==='showConnection')$('connectionPanel').open=true;else $(target).scrollIntoView?.({behavior:'smooth',block:'center'});};$('checklist').appendChild(button);return button;});}
+    items.forEach(([label,ok],i)=>{$('checklist')._items[i].textContent=(ok?'● ':'○ ')+label+(ok?'正常':'待准备');});
+  }
+  async function manageHistory(id,action){
+    if(state.busy||state.taskBusy||state.controlBusy||state.startingGoal||state.historyBusy)return;
+    const epoch=state.epoch;state.historyBusy=true;updateHistoryButtons();
+    try{const task=await call('/tasks/'+id);if(epoch!==state.epoch)return;renderTask(task);
+      if(action==='edit')$('taskEdit').onclick();else if(action)await control(action);
+    }catch(e){if(epoch===state.epoch)setStatus(e.message,true);}
+    finally{if(epoch===state.epoch){state.historyBusy=false;await releaseIdleControl();updateHistoryButtons();}}
+  }
+  function updateHistoryButtons(){
+    const search=($('taskSearch').value||'').trim().toLowerCase(),filter=$('taskFilter').value;
+    let visible=0;
+    for(const [id,row] of historyNodes){const t=row.task;row.node.hidden=Boolean((filter&&t.state!==filter)||(search&&!(t.goal.description+' '+id).toLowerCase().includes(search)));if(!row.node.hidden)visible++;
+      row.node.className=state.task?.task_id===id?'selected':'';
+      const busy=state.busy||state.taskBusy||state.controlBusy||state.startingGoal||state.historyBusy||state.bluetoothBusy||!state.connected;
+      for(const [action,button] of Object.entries(row.buttons)){
+        button.hidden=action==='start'?t.state!=='queued':action==='restart'?!['completed','failed','stopped','interrupted'].includes(t.state):action==='resume'?t.state!=='paused':action==='stop'?!live(t)||t.state==='stopping':false;
+        button.disabled=busy||(['edit','delete'].includes(action)&&['running','stopping','awaiting_confirmation','deleted',...(action==='edit'?['paused']:[])].includes(t.state))||(['start','restart','resume'].includes(action)&&(!state.data.execution_ready||!state.data.camera_fresh||state.data.operation_in_progress||Boolean(state.data.active_task&&state.data.active_task.task_id!==id)));
+      }
+    }
+    $('taskCount').textContent='显示 '+visible+' / '+historyNodes.size+' 个任务';$('taskTableEmpty').hidden=visible>0;
+  }
+  $('taskSearch').oninput=$('taskFilter').onchange=()=>updateHistoryButtons();
+  function syncHistory(tasks){
+    state.controlTasks=new Map(tasks.map(task=>[task.task_id,task]));
+    const wanted=new Set();const kinds={face:'人脸',person:'人体',bottle:'瓶类',red_balloon:'红气球',other:'物品',reference:'参考图'};
+    tasks.forEach(task=>{wanted.add(task.task_id);let row=historyNodes.get(task.task_id);
+      if(!row){const node=document.createElement('tr'),cells=Array.from({length:5},()=>document.createElement('td'));cells.forEach(c=>node.appendChild(c));const buttons={};
+        for(const [action,label] of Object.entries({view:'查看',edit:'编辑',start:'开始',restart:'重新开始',resume:'继续',stop:'停止',delete:'删除'})){const button=document.createElement('button');button.className='button'+(action==='delete'||action==='stop'?' danger':'');button.textContent=label;button.onclick=()=>manageHistory(task.task_id,action==='view'?null:action);cells[4].appendChild(button);buttons[action]=button;}
+        row={node,cells,buttons};historyNodes.set(task.task_id,row);$('taskHistory').appendChild(node);
+      }
+      row.task=task;row.cells[0].textContent=task.goal.description;const small=document.createElement('small');small.textContent=task.task_id.slice(0,8);row.cells[0].appendChild(small);row.cells[1].textContent=(kinds[task.goal.target_kind]||'目标')+' / '+quantityText(task.goal);row.cells[2].textContent=labels[task.state]||task.state;row.cells[3].textContent=task.updated_at?new Date(task.updated_at*1000).toLocaleString():'—';
+    });
+    for(const [id,row] of historyNodes)if(!wanted.has(id)){row.node.remove?.();historyNodes.delete(id);}
+    updateHistoryButtons();
+  }
+  function syncEvents(task){
+    const wanted=new Set();(task.events||[]).forEach(event=>{const key=task.task_id+':'+event.sequence;wanted.add(key);let li=eventNodes.get(key);if(!li){li=document.createElement('li');eventNodes.set(key,li);$('taskEvents').appendChild(li);}li.textContent=(eventLabels[event.kind]||event.kind)+' '+JSON.stringify(event.data||{});});
+    for(const [key,node] of eventNodes)if(!wanted.has(key)){node.remove?.();eventNodes.delete(key);}
+  }
+  function invalidateVolume(){state.volumeRevision=(state.volumeRevision||0)+1;state.volumeBusy=false;state.volumeStale=true;updateVolumeButtons();}
+  function updateVolumeButtons(){
+    const unavailable=!state.connected||state.volumeBusy||state.volumeStale||!state.volume?.available;
+    $('speakerVolume').disabled=Boolean(unavailable);$('volumeDown').disabled=Boolean(unavailable||state.volume?.volume<=0);$('volumeUp').disabled=Boolean(unavailable||state.volume?.volume>=100);
+    $('volumeRefresh').disabled=!state.connected||Boolean(state.volumeBusy);
+  }
+  function renderVolume(data){
+    const ready=data.available===true&&Number.isInteger(data.volume)&&data.volume>=0&&typeof data.output_id==='string';
+    state.volume={...data,available:ready};state.volumeStale=!ready;
+    $('volumeValue').textContent=ready?data.volume+'%'+(data.muted?'（静音）':''):'不可用';
+    if(ready)$('speakerVolume').value=String(Math.min(100,data.volume));
+    $('volumeStatus').textContent=ready?(data.device||'当前音箱')+' · 已读取实际音量':(data.message||'音量读取失败，请刷新核对');updateVolumeButtons();
+  }
+  async function volumeOperation(value){
+    if(state.volumeBusy||!state.connected||document.hidden||state.pageHidden)return;
+    const writing=value!==undefined;
+    if(writing&&(!state.volume?.available||state.volumeStale||!Number.isInteger(value)||value<0||value>100))return;
+    const epoch=state.epoch,revision=state.volumeRevision=(state.volumeRevision||0)+1;const current=()=>epoch===state.epoch&&revision===state.volumeRevision;state.volumeBusy=true;updateVolumeButtons();$('volumeStatus').textContent=writing?'正在设置音量…':'正在读取音量…';
+    try{const result=await call('/audio/volume',writing?{method:'POST',body:JSON.stringify({volume:value,output_id:state.volume.output_id})}:{});if(!current()||document.hidden||state.pageHidden)return;renderVolume(result);}
+    catch(e){if(current()&&!document.hidden&&!state.pageHidden){state.volumeStale=true;if(state.volume?.available){$('speakerVolume').value=String(Math.min(100,state.volume.volume));$('volumeValue').textContent=state.volume.volume+'%（上次读取）';}$('volumeStatus').textContent='音量'+(writing?'设置未确认':'读取失败')+'：'+e.message+'；请刷新核对。';}}
+    finally{if(current()){state.volumeBusy=false;updateVolumeButtons();}}
+  }
+  $('volumeRefresh').onclick=()=>volumeOperation();
+  $('speakerVolume').oninput=()=>{if(!$('speakerVolume').disabled)$('volumeValue').textContent=$('speakerVolume').value+'%（待设置）';};
+  $('speakerVolume').onchange=()=>volumeOperation(Number($('speakerVolume').value));
+  $('volumeDown').onclick=()=>!$('volumeDown').disabled&&volumeOperation(Math.max(0,state.volume.volume-10));
+  $('volumeUp').onclick=()=>!$('volumeUp').disabled&&volumeOperation(Math.min(100,state.volume.volume+10));
+
+  function updateBluetoothButtons(){
+    const b=state.bluetooth,device=b?.devices?.find(d=>d.address===$('bluetoothDevice').value);
+    const idle=!state.data.operation_in_progress&&!['running','paused','stopping','interrupted','awaiting_confirmation'].includes(state.data.active_task?.state);
+    const blocked=!state.connected||state.bluetoothBusy||!idle;
+    $('bluetoothRefresh').disabled=!state.connected||state.bluetoothBusy;
+    $('bluetoothPower').disabled=blocked||!b?.adapter?.available||b?.adapter?.powered;
+    $('bluetoothScan').disabled=blocked||!b?.adapter?.powered;
+    for(const [id,needsConnected] of Object.entries({bluetoothPair:false,bluetoothConnect:false,bluetoothDisconnect:true,bluetoothSelect:true}))$(id).disabled=blocked||!device||(needsConnected&&!device.connected);
+    $('bluetoothPair').disabled=$('bluetoothPair').disabled||device?.paired;
+    $('bluetoothTest').disabled=blocked;
+    $('bluetoothSystem').disabled=blocked;
+  }
+  function renderBluetooth(b){
+    state.bluetooth=b;const selected=$('bluetoothDevice').value;$('bluetoothDevice').textContent='';
+    (b.devices||[]).forEach(d=>{const option=document.createElement('option');option.value=d.address;option.textContent=d.name+' · '+d.address+' · '+(d.connected?'已连接':d.paired?'已配对':'未配对')+(d.audio?'':' · 音频能力未确认');$('bluetoothDevice').appendChild(option);});
+    $('bluetoothDevice').value=b.devices?.some(d=>d.address===selected)?selected:b.devices?.[0]?.address||'';
+    $('bluetoothStatus').textContent=b.message||'状态已更新';
+    const r=b.route||{};$('bluetoothRoute').textContent=(r.output==='bluetooth'?'本项目已选 '+r.address+' · '+(r.microphone?'HFP耳机收音＋播报':'仅播报，保留原麦克风')+' · '+(b.audio_ready?'音频通道已就绪，实际声音请测试':'音频通道未就绪，请重连或恢复原音频'):'本项目沿用原音频配置')+(r.output==='bluetooth'?'；实际模式：'+(b.active_profile||'未确认')+'；输出：'+(b.output_ready?'就绪':'未就绪')+'；麦克风：'+(b.microphone_ready===null||b.microphone_ready===undefined?'沿用原麦克风，待现场验证':b.microphone_ready?'就绪':'未就绪'):'')+(b.route_error?'；'+b.route_error:'');
+    updateBluetoothButtons();
+  }
+  async function bluetoothOperation(body){
+    if(state.bluetoothBusy||!state.connected)return;
+    if(body&&!window.confirm(body.action==='test_output'?'在机器人所选音频设备播放半秒测试音？':body.action==='pair'?'配对并信任所选耳机或音箱，允许它以后重新连接？':body.action==='select'?'切换本项目收音／播报设备？当前语音收音会重新连接。':'确认执行此蓝牙配置操作？'))return;
+    const epoch=state.epoch;state.bluetoothBusy=true;updateBluetoothButtons();$('bluetoothStatus').textContent=body?'正在执行蓝牙操作，请稍候…':'正在读取蓝牙状态…';
+    try{let result;if(body){await ensureTaskControl();result=await call('/bluetooth',{method:'POST',body:JSON.stringify(body)});}const data=await call('/bluetooth');if(epoch!==state.epoch)return;renderBluetooth(data);if(result){$('bluetoothStatus').textContent=result.message+'；'+(data.message||'');state.volumeStale=true;await volumeOperation();}}
+    catch(e){if(epoch===state.epoch)$('bluetoothStatus').textContent='未完成：'+e.message+'。请刷新核对；不会自动重新配对或切换。';}
+    finally{if(epoch===state.epoch){state.bluetoothBusy=false;await releaseIdleControl();updateBluetoothButtons();}}
+  }
+  $('bluetoothRefresh').onclick=()=>bluetoothOperation();
+  for(const [id,action] of Object.entries({bluetoothPower:'power_on',bluetoothScan:'scan',bluetoothPair:'pair',bluetoothConnect:'connect',bluetoothDisconnect:'disconnect',bluetoothSelect:'select',bluetoothSystem:'system',bluetoothTest:'test_output'}))$(id).onclick=()=>{if($(id).disabled)return;const body={action};if(['pair','connect','disconnect','select'].includes(action))body.address=$('bluetoothDevice').value;if(action==='select'){body.profile=$('bluetoothProfile').value;body.microphone=body.profile==='hfp';}return bluetoothOperation(body);};
+  $('bluetoothDevice').onchange=()=>updateBluetoothButtons();
+
+  async function cachedImage(path){
+    if(imageCache.has(path)&&(!imageCache.get(path).expires||imageCache.get(path).expires>Date.now()))return imageCache.get(path).promise;
+    const entry={};entry.promise=(publicMode?call('/media-link',{method:'POST',body:JSON.stringify({collection:'assets',name:path.split('/').pop(),thumbnail:true})}).then(result=>{entry.expires=Date.now()+240000;return result.url;}):imageBlob('/thumbnails'+path)).then(blob=>{entry.url=typeof blob==='string'?blob:URL.createObjectURL(blob);if(imageCache.get(path)!==entry){URL.revokeObjectURL(entry.url);throw new Error('图像连接已切换');}return entry.url;}).catch(e=>{if(imageCache.get(path)===entry)imageCache.delete(path);throw e;});imageCache.set(path,entry);
+    if(imageCache.size>64){const key=imageCache.keys().next().value,old=imageCache.get(key);if(old.url)URL.revokeObjectURL(old.url);imageCache.delete(key);}return entry.promise;
+  }
+  function clearImageCache(){for(const entry of imageCache.values())if(entry.url)URL.revokeObjectURL(entry.url);imageCache.clear();}
+  function drawOverlay(o){
+    if(typeof document.createElementNS!=='function')return;
+    const svg=$('previewOverlay');svg._boxes=svg._boxes||[];const detections=o.detections||[];
+    detections.forEach((d,i)=>{let rect=svg._boxes[i];if(!rect){rect=document.createElementNS('http://www.w3.org/2000/svg','rect');rect.setAttribute('fill','#4fd1c518');rect.setAttribute('stroke','#4fd1c5');rect.setAttribute('stroke-width','2');svg.appendChild(rect);svg._boxes[i]=rect;}const [x,y,w,h]=d.box;for(const [k,v] of Object.entries({x:x*640,y:y*360,width:w*640,height:h*360}))rect.setAttribute(k,v);rect.style.display='';});
+    svg._boxes.slice(detections.length).forEach(rect=>{rect.style.display='none';});
+  }
+  function drawSubject(){if(!referenceImage)return;const canvas=$('referenceCanvas'),ctx=canvas.getContext('2d');ctx.drawImage(referenceImage,0,0,canvas.width,canvas.height);const box=($('subjectBox').value||'0,0,1,1').split(',').map(Number);ctx.strokeStyle='#4fd1c5';ctx.lineWidth=3;ctx.strokeRect(box[0]*canvas.width,box[1]*canvas.height,box[2]*canvas.width,box[3]*canvas.height);for(const x of [box[0],box[0]+box[2]])for(const y of [box[1],box[1]+box[3]])ctx.fillRect(x*canvas.width-5,y*canvas.height-5,10,10);}
+  async function proposeSubject(selection=state.referenceSelection){
+    if(!state.referenceData)return;const epoch=state.epoch;state.proposalError=null;
+    try{const result=await call('/references/propose',{method:'POST',body:JSON.stringify({data:state.referenceData,match_mode:$('referenceMode').value||'appearance'})});if(epoch!==state.epoch||selection!==state.referenceSelection)return;if(!state.subjectEdited){$('subjectBox').value=(result.subject||[0,0,1,1]).map(v=>Number(v.toFixed(6))).join(',');drawSubject();}setReferenceStatus('主体已自动选择，可拖框修改。开始找会启动设备扫描和拍照。');}
+    catch(e){if(epoch===state.epoch&&selection===state.referenceSelection){state.proposalError=e;setReferenceStatus('自动选主体失败：'+e.message+'。请修正后重新自动选择。',true);}}
+  }
+  let drag=null;
+  const pointInReference=e=>{const r=$('referenceCanvas').getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))];};
+  $('referenceCanvas').onpointerdown=e=>{if(!referenceImage)return;const p=pointInReference(e),box=($('subjectBox').value||'0,0,1,1').split(',').map(Number),corners=[[box[0],box[1]],[box[0]+box[2],box[1]],[box[0],box[1]+box[3]],[box[0]+box[2],box[1]+box[3]]];let index=corners.findIndex(c=>Math.hypot(c[0]-p[0],c[1]-p[1])<.06);drag={start:index<0?p:corners[3-index],point:p};state.subjectEdited=true;$('referenceCanvas').setPointerCapture?.(e.pointerId);};
+  $('referenceCanvas').onpointermove=e=>{if(!drag)return;const p=pointInReference(e),a=drag.start;const x=Math.min(a[0],p[0]),y=Math.min(a[1],p[1]);$('subjectBox').value=[x,y,Math.abs(a[0]-p[0]),Math.abs(a[1]-p[1])].map(v=>v.toFixed(4)).join(',');state.uploadedSelection=null;drawSubject();};
+  $('referenceCanvas').onpointerup=$('referenceCanvas').onpointercancel=()=>{drag=null;};
+  $('autoSubject').onclick=()=>{state.subjectEdited=false;state.proposal=proposeSubject();};
+  $('referenceMode').onchange=()=>{state.uploadedSelection=null;state.subjectEdited=false;state.proposal=proposeSubject();};
+  $('showConnection').onclick=()=>{$('connectionPanel').open=!$('connectionPanel').open;};
+  $('claimControl').onclick=()=>{if(!window.confirm('接管会先停止当前任务，确认接管？'))return;action(async()=>{state.operator=await call('/operator',{method:'POST',body:JSON.stringify({takeover:true})});return {message:'控制权已接管；请明确开始或继续任务。'};});};
+  async function ensurePreview(){await ensureTaskControl();if(!state.data.camera_active){const data=await call('/camera',{method:'POST',body:JSON.stringify({on:true})});render(data);await refresh();}}
+  async function startSelected(confirmed=false){if(missingPreparation().length){setStatus(readinessText(),true);return;}await control(state.task?.state==='paused'?'resume':state.task?.state==='queued'?'start':'restart',confirmed);}
+  const goalDefaults={other:'找到房间里的花并居中对齐',face:'找到范围内人脸并居中拍照',person:'找到范围内人体并居中拍照',bottle:'找到范围内水瓶并居中拍照',red_balloon:'找到范围内红气球并居中拍照',reference:'根据参考图找到物品并居中拍照'};
+  function configureGoal(kind){state.editing=null;state.pending=null;$('newTask').open=true;$('targetKind').value=kind;$('quantity').value='all';$('targetCount').value='2';$('goal').value=goalDefaults[kind];$('referencePanel').open=kind==='reference';updateButtons();$('goal').scrollIntoView?.({behavior:'smooth',block:'center'});$('goal').focus?.();setCreateInfo('目标已填入，请确认要求后点“保存并开始”；尚未创建或运动。');}
+  $('targetKind').onchange=()=>{if(!$('goal').value.trim()||Object.values(goalDefaults).includes($('goal').value.trim()))$('goal').value=goalDefaults[$('targetKind').value];$('referencePanel').open=$('targetKind').value==='reference';updateButtons();};
+  $('quantity').onchange=()=>updateButtons();
+  $('targetCount').oninput=()=>updateButtons();
+  $('findPerson').onclick=()=>configureGoal('person');
+  $('findFace').onclick=()=>configureGoal('face');
+  $('findReference').onclick=()=>{configureGoal('reference');$('referenceFile').scrollIntoView?.({behavior:'smooth',block:'center'});$('referenceFile').click?.();};
+  $('startReference').onclick=async()=>{
+    if(state.startingGoal||state.busy||state.taskBusy||state.controlBusy||!state.connected)return;
+    const description=$('goal').value.trim();if(!description){setCreateInfo('请先填写目标描述。',true);$('goal').focus?.();return;}
+    let quantity;try{quantity=quantityGoal();const conflict=quantityConflict(description,quantity);if(conflict)throw new Error(conflict)}catch(e){setCreateInfo(e.message,true);return;}
+    if(!window.confirm('查找数量：'+quantityText(quantity)+'。'+(categoryReview($('targetKind').value,description)||'当前类别：'+categoryLabel($('targetKind').value)+'。')+'执行目标：'+description+'。将在已确认范围内转动、居中并拍照，识别图片发送至线上主备模型；参考图只找物品外观，不确认人物身份。请确认现场安全及拍摄同意。'))return;
+    const epoch=state.epoch;state.startingGoal=true;updateButtons();
+    try{await ensurePreview();if(epoch!==state.epoch)return;
+      const missing=missingPreparation({target_kind:$('targetKind').value,quantity:$('quantity').value,framing_version:2});
+      if(missing.length){setCreateInfo('尚未开始：'+missing.join('；')+'。完成准备后再点保存并开始。',true);return;}
+      const saved=await $('createTask').onclick();if(!saved||epoch!==state.epoch||saved.task_id!==state.task?.task_id)return;
+      await startSelected(true);
+    }catch(e){setCreateInfo('未确认开始：'+e.message+'。请刷新状态后重试，目标不会重复创建。',true);setStatus(e.message,true);}
+    finally{state.startingGoal=false;await releaseIdleControl();updateButtons();}
+  };
+  $('quickCapture').onclick=async()=>{if(!state.connected||state.quickBusy)return;state.quickBusy=true;try{await ensurePreview();await $('capture').onclick();}catch(e){setStatus(e.message,true);}finally{state.quickBusy=false;await releaseIdleControl();}};
+  function closeLive(){stopControlLease();if(state.reconnectTimer)clearTimeout(state.reconnectTimer);state.reconnectTimer=null;if(state.heartbeatTimer)clearInterval(state.heartbeatTimer);state.heartbeatTimer=null;const socket=state.socket;state.socket=null;if(socket){socket.onclose=null;socket.close();}state.pendingFrame=null;state.streamSequence=undefined;state.streamTimestamp=undefined;}
+  function openLive(){
+    startControlLease();
+    if(typeof WebSocket!=='function'||!state.connected||document.hidden||state.pageHidden||state.socket)return;
+    const epoch=state.epoch,url=(location.protocol==='https:'?'wss://':'ws://')+location.host+(publicMode?'/vision/ws':'/api/live'),socket=new WebSocket(url);state.socket=socket;socket.binaryType='arraybuffer';schedule();
+    socket.onopen=()=>{if(epoch!==state.epoch)return socket.close();socket.send(JSON.stringify({type:'hello',token:state.token,student_id:state.student,device_id:state.device||state.data.device_id,client_id:clientId,control:false,preview_ack:true,compact_tasks:true}));state.liveFailures=0;state.lastLiveMessage=Date.now();const heartbeat=()=>{if(socket.readyState===1&&!document.hidden&&!state.pageHidden&&needsControlLease()){const task=currentControlTask();socket.send(JSON.stringify({type:'heartbeat',...(task?.state==='running'?{task_id:task.task_id,...(Number.isInteger(task.generation)?{expected_generation:task.generation}:{})}:{})}));}};heartbeat();state.heartbeatTimer=setInterval(heartbeat,10000);};
+    socket.onmessage=e=>{if(epoch!==state.epoch||state.socket!==socket||document.hidden||state.pageHidden)return;state.lastLiveMessage=Date.now();if(e.data instanceof ArrayBuffer){if(e.data.byteLength<14)return;const view=new DataView(e.data);if(view.getUint16(0)!==0x5642||view.getUint8(2)!==1||view.getUint8(3)!==1||view.getUint16(12)!==0xffd8)return;const sequence=view.getUint32(8),timestamp=view.getUint32(4);const newer=(a,b)=>{const delta=(a-b)>>>0;return delta>0&&delta<0x80000000;};if(state.streamSequence!==undefined&&!newer(sequence,state.streamSequence)&&!(sequence<=3&&state.streamSequence>3&&newer(timestamp,state.streamTimestamp))){ackPreview(socket,sequence);return;}state.streamSequence=sequence;state.streamTimestamp=timestamp;state.pendingFrame={jpeg:e.data.slice(12),sequence,timestamp,socket,epoch};drawLatestFrame();return;}
+      let message;try{message=JSON.parse(e.data);}catch(_){return;}
+      if(message.type==='operator'){state.operator=message.payload;updateButtons();renderChecklist();}
+      if(message.type==='status'){state.connected=true;state.lastUpdate=Date.now();state.operator=message.payload.operator;render(message.payload);updateObservation(message.payload).catch(()=>{});releaseIdleControl();}
+      if(message.type==='task'){
+        const task=message.payload;state.streamTasks=state.streamTasks||new Map(state.controlTasks||[]);
+        const older=(candidate,known)=>known.generation>candidate.generation||(known.generation===candidate.generation&&((candidate.live_summary||known.live_summary)?known.updated_at>candidate.updated_at:(known.events?.at(-1)?.sequence||0)>(candidate.events?.at(-1)?.sequence||0)));
+        let previous=state.streamTasks.get(task.task_id);const cached=state.controlTasks?.get(task.task_id);
+        if(cached&&(!previous||older(previous,cached)))previous=cached;
+        // Preserve the newer HTTP row in the stream map before history filters it.
+        if(previous&&older(task,previous)){state.streamTasks.set(task.task_id,previous);return;}
+        state.streamTasks.set(task.task_id,task);syncHistory([...state.streamTasks.values()]);if(!task.live_summary&&(!state.task||state.task.task_id===task.task_id))renderTask(task);releaseIdleControl();
+      }
+      if(message.type==='history'){const ids=new Set(message.payload);if(state.streamTasks)for(const id of state.streamTasks.keys())if(!ids.has(id))state.streamTasks.delete(id);syncHistory([...(state.streamTasks||new Map()).values()]);}
+    };
+    socket.onerror=()=>{setStatus('实时连接正在重连，保留上次状态；不会重跑任务。',true);schedule();};
+    socket.onclose=e=>{if(state.socket!==socket)return;state.socket=null;state.pendingFrame=null;state.streamSequence=undefined;state.streamTimestamp=undefined;$('previewEmpty').hidden=false;$('previewEmpty').textContent='实时连接中断，旧画面不可用于操作';if(state.heartbeatTimer)clearInterval(state.heartbeatTimer);state.heartbeatTimer=null;if(e.code===4401){state.controlLeaseDisabled=true;stopControlLease();state.controlLeaseSuspended=true;state.connected=false;setStatus('凭证无效，请重新连接。',true);updateButtons();return;}if(document.hidden||state.pageHidden||epoch!==state.epoch)return;schedule();state.liveFailures=Math.min(5,(state.liveFailures||0)+1);state.reconnectTimer=setTimeout(openLive,Math.min(30000,1000*2**state.liveFailures));};
+  }
+  function ackPreview(socket,sequence){if(state.socket===socket&&socket.readyState===1)socket.send(JSON.stringify({type:'preview_ack',sequence}));}
+  async function decodePreview(blob){
+    if(typeof createImageBitmap==='function')return createImageBitmap(blob);
+    return new Promise((resolve,reject)=>{const url=URL.createObjectURL(blob),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);resolve(img);};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('decode'));};img.src=url;});
+  }
+  async function drawLatestFrame(){
+    if(state.drawingFrame||!state.pendingFrame)return;state.drawingFrame=true;
+    try{while(state.pendingFrame&&!document.hidden&&state.socket){const frame=state.pendingFrame;state.pendingFrame=null;let bitmap;
+      try{bitmap=await decodePreview(new Blob([frame.jpeg],{type:'image/jpeg'}));if(state.socket===frame.socket&&state.epoch===frame.epoch&&!document.hidden){const canvas=$('previewCanvas');canvas.hidden=false;canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);$('previewEmpty').hidden=true;state.lastPaint=Date.now();const delta=(((frame.timestamp-(Date.now()>>>0))>>>0)+0x80000000)%0x100000000-0x80000000;$('previewInfo').textContent='实时画面 · 采集 '+new Date(Date.now()+delta).toLocaleTimeString()+' · 帧 '+frame.sequence+' · 慢网跳过中间帧';}}
+      finally{bitmap?.close?.();ackPreview(frame.socket,frame.sequence);}
+      await new Promise(resolve=>requestAnimationFrame(resolve));}}
+    catch(_){setStatus('实时画面解码失败，请检查浏览器或重新连接。',true);}finally{state.drawingFrame=false;}
+  }
+
+  const originalRefresh=refresh;refresh=async()=>{const data=await originalRefresh();schedule();return data;};
+  state.student=$('studentId').value;state.device=$('deviceId').value;
+  updateButtons();
+  if (state.token && (!publicMode || (state.student && state.device))) action(async()=>{const result=await refresh();openLive();return result;});
+})();
+</script>
+</body>
+</html>

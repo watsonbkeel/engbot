@@ -1,0 +1,21 @@
+[Unit]
+Description=Isolated Visibot WSS tunnel server (loopback only)
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+LoadCredential=frps.toml:/etc/visibot-wss/frps.toml
+ExecStartPre=/usr/bin/sh -c '! /usr/bin/grep -q REPLACE_WITH_A_NEW_LONG_RANDOM_TOKEN "%d/frps.toml"'
+ExecStart=/frp/frps -c %d/frps.toml
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

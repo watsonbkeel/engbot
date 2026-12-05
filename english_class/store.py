@@ -67,8 +67,14 @@ class Store:
             raise ValueError('学生ID或凭证已经存在；未覆盖原有数据') from exc
 
     def authenticate(self, token: str):
+        return self.authenticate_digest(token_hash(token))
+
+    def authenticate_digest(self, digest: str):
+        """Recheck a server-held binding anchor against live credentials."""
+        if not isinstance(digest, str) or not re.fullmatch(r'[a-f0-9]{64}', digest):
+            return None
         with self.connect() as con:
-            row=con.execute('SELECT student_id,role FROM credentials WHERE hash=?',(token_hash(token),)).fetchone()
+            row=con.execute('SELECT student_id,role FROM credentials WHERE hash=?',(digest,)).fetchone()
         return dict(row) if row else None
 
     def config(self, student_id: str) -> dict:

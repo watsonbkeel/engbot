@@ -7,7 +7,8 @@ const catalog = { units: [{value: 0, label: '本学期全部词汇'}], words: [{
 function environment(responder = () => {}) {
   const state = { storage: copy(connection), requests: [], toasts: [], navigations: [], downloads: [], audio: [], loading: 0 }
   global.wx = {
-    getStorageSync: () => state.storage, setStorageSync: (_key, value) => {state.storage = copy(value)},
+    getStorageSync: key => key==='visibotVisionConnectionV1'?{base:state.storage.baseUrl,student_id:state.storage.studentId,device_id:'camera-a',token:'vmp_test_visual_'+state.storage.studentId,expires_at:Date.now()/1000+86400}:key==='visibotVisionAutoBindDisabled'?false:state.storage,
+    setStorageSync: (_key, value) => {state.storage = copy(value)},
     showToast: value => state.toasts.push(value), stopPullDownRefresh() {},
     reLaunch: value => state.navigations.push(value), navigateTo: value => state.navigations.push(value),
     switchTab: value => state.navigations.push(value), redirectTo: value => state.navigations.push(value),

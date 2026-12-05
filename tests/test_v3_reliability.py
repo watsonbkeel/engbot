@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from english_class.brain_api import create_brain
 from english_class.client import ServiceError
 from english_class.providers import pcm_wav
-from pi.english_voice import Edge
+from tests.legacy_voice_contract import Edge
 
 
 EDGE_TOKEN = 'local-test-edge-token-12345'
@@ -190,6 +190,16 @@ def test_brain_derives_speech_speed_from_grade(local_io, grade, speed):
             'speed': 'high' if grade == 1 else 'elementary'})
         assert response.status_code == 200
         assert local_io.speech[-1][1:] == (True, speed)
+
+
+def test_brain_speech_failure_is_http_error_before_any_success_audio(local_io):
+    from english_class.client import ServiceError
+    async def unavailable(*a,**kw):raise ServiceError('test-only upstream failure')
+    local_io.speak=unavailable
+    with TestClient(create_brain(local_io,EDGE_TOKEN)) as client:
+        response=client.post('/voice/speech',headers=HEADERS,json={'segments':[{'text':'Hello.','language':'en'}]})
+        assert response.status_code==503
+        assert not response.content.startswith(b'RIFF')
 
 
 def edge_with_identity(monkeypatch, tmp_path):
@@ -432,7 +442,7 @@ def test_malformed_student_model_reaches_real_public_fallback(local_io, monkeypa
 
 
 def test_pi_stop_after_lost_completed_reply_still_stops_current_lesson(local_io, tmp_path, monkeypatch):
-    from pi.english_voice import BrainRequestError
+    from tests.legacy_voice_contract import BrainRequestError
     app = create_brain(local_io, EDGE_TOKEN)
     edge = edge_with_identity(monkeypatch, tmp_path)
     edge.last_result = None
@@ -493,7 +503,7 @@ def idle_route_edge(monkeypatch, tmp_path):
 
 @pytest.mark.parametrize('restart_pi', [False, True], ids=['lost-first-start-reply', 'restored-pending-start'])
 def test_route_stop_reaches_brain_when_first_start_is_unconfirmed(local_io, tmp_path, monkeypatch, restart_pi):
-    from pi.english_voice import route
+    from tests.legacy_voice_contract import route
     edge, chat = idle_route_edge(monkeypatch, tmp_path)
     app = create_brain(local_io, EDGE_TOKEN, state_path=tmp_path / 'brain' / 'resume.json')
     calls = []
@@ -535,7 +545,7 @@ def test_route_stop_reaches_brain_when_first_start_is_unconfirmed(local_io, tmp_
 
 @pytest.mark.parametrize('stage', ['queued', 'pending', 'restored'])
 def test_route_repeated_start_does_not_create_another_unconfirmed_event(monkeypatch, tmp_path, stage):
-    from pi.english_voice import route
+    from tests.legacy_voice_contract import route
     edge, chat = idle_route_edge(monkeypatch, tmp_path)
     def offline(*args, **kwargs):
         raise httpx.ReadError('test: start outcome unknown')
@@ -555,7 +565,7 @@ def test_route_repeated_start_does_not_create_another_unconfirmed_event(monkeypa
 
 @pytest.mark.parametrize('text', ['结束练习', '今天天气怎么样', 'apple'])
 def test_route_idle_without_unconfirmed_start_stays_silent(monkeypatch, tmp_path, text):
-    from pi.english_voice import route
+    from tests.legacy_voice_contract import route
     edge, chat = idle_route_edge(monkeypatch, tmp_path)
     assert route(edge, chat, text, .99, b'environmental audio') is None
     assert edge.queue.empty() and edge.pending is None and edge.stop_queued is False
@@ -582,7 +592,7 @@ def scene_completion():
 
 
 def failed_final_edge(monkeypatch, tmp_path, scene_completion, failure='tts'):
-    from pi.english_voice import BrainRequestError
+    from tests.legacy_voice_contract import BrainRequestError
     final, io = scene_completion
     edge, chat = idle_route_edge(monkeypatch, tmp_path)
     edge.active = True
@@ -616,7 +626,7 @@ def failed_final_edge(monkeypatch, tmp_path, scene_completion, failure='tts'):
 
 @pytest.mark.parametrize('failure', ['tts', 'playback'])
 def test_final_reply_replays_locally_after_failed_playback_and_idle_tick(monkeypatch, tmp_path, scene_completion, failure):
-    from pi.english_voice import route
+    from tests.legacy_voice_contract import route
     final, _ = scene_completion
     edge, chat, requests, played, io = failed_final_edge(monkeypatch, tmp_path, scene_completion, failure)
     writes, judgments = copy.deepcopy(io.writes), len(io.chat_calls)
@@ -641,7 +651,7 @@ def test_final_reply_replays_locally_after_failed_playback_and_idle_tick(monkeyp
 @pytest.mark.parametrize('stage', ['queued', 'synthesizing'])
 @pytest.mark.parametrize('control', ['start', 'stop'])
 def test_final_replay_yields_to_new_start_or_explicit_stop(monkeypatch, tmp_path, scene_completion, stage, control):
-    from pi.english_voice import route
+    from tests.legacy_voice_contract import route
     edge, chat, requests, played, _ = failed_final_edge(monkeypatch, tmp_path, scene_completion)
     assert route(edge, chat, '再说一次', .99, b'') == 'repeat'
     utterance = '小陈同学，学英语' if control == 'start' else '结束练习'
@@ -698,10 +708,10 @@ def test_default_voice_capture_log_does_not_keep_recognized_text(monkeypatch, tm
     import logging
     import sys
     from types import SimpleNamespace
-    from pi import english_voice
+    from tests import legacy_voice_contract as english_voice
     edge, chat = idle_route_edge(monkeypatch, tmp_path)
     private_utterance = '这句话只用于检查麦克风转写不进入日志'
-    edge.local_message = lambda text: None
+    edge.local_message = lambda text, **kwargs: None
     monkeypatch.setenv('VOSK_ZH_PATH', str(tmp_path))
     monkeypatch.setenv('CAPTURE_DEVICE', 'test-device')
     monkeypatch.setitem(sys.modules, 'vosk', SimpleNamespace(SetLogLevel=lambda n: None,
@@ -719,7 +729,7 @@ def test_default_voice_capture_log_does_not_keep_recognized_text(monkeypatch, tm
             edge.stop_event.set()
             return b'test-private-audio'
     monkeypatch.setattr(english_voice, 'VoiceActivity', Activity)
-    monkeypatch.setattr(english_voice, 'recognize_chinese', lambda *args: (private_utterance, .97))
+    monkeypatch.setattr(english_voice, 'ChineseRecognizer', lambda model: lambda wav: (private_utterance, .97))
     ticks = iter([0., 0., 1., 1., 1., 1., 1., 1.])
     monkeypatch.setattr(english_voice.time, 'monotonic', lambda: next(ticks, 1.))
     with caplog.at_level(logging.INFO, logger='english-edge'):
@@ -731,7 +741,7 @@ def test_default_voice_capture_log_does_not_keep_recognized_text(monkeypatch, tm
 
 def test_default_chat_handoff_log_does_not_keep_transcript(caplog):
     import logging
-    from pi.english_voice import Chat
+    from tests.legacy_voice_contract import Chat
     utterance = '这句话只用于检查普通聊天转交日志'
     chat = Chat(poll=lambda *args: {'ok': True})
     with caplog.at_level(logging.INFO, logger='english-edge'):

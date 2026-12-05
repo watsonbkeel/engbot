@@ -44,7 +44,10 @@ def test_deployment_cli_command_uses_the_same_custom_key_as_public_service(tmp_p
     # script's CLI command against temporary deployment paths and the real CLI.
     install_root = tmp_path / 'installed'
     (install_root / '.venv' / 'bin').mkdir(parents=True)
-    (install_root / '.venv' / 'bin' / 'python').symlink_to(sys.executable)
+    # A symlink without pyvenv.cfg loses the selected venv's dependencies.
+    launcher=install_root / '.venv' / 'bin' / 'python'
+    launcher.write_text('#!/bin/sh\nexec '+shlex.quote(sys.executable)+' "$@"\n')
+    launcher.chmod(0o755)
     (install_root / 'data').mkdir()
     (install_root / 'data' / 'dictionary.json').write_bytes(dictionary_path.read_bytes())
     database = tmp_path / 'custom-public.sqlite3'

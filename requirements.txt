@@ -6,3 +6,10 @@ httpx==0.28.1
 cryptography==50.0.2
 # Edge TTS for lesson narration (used when tts_backend=edge).
 edge-tts==7.2.8
+# Authenticated Visibot live bridge; bounded queues, no credentials in URLs.
+websockets>=15,<18
+# Runtime thumbnail/media decoding (also required by the camera worker).
+Pillow>=11,<14
+
+# Visibot prefix-only phonetic wake normalization.
+pypinyin==0.55.0

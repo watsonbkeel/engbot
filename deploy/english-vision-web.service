@@ -1,0 +1,28 @@
+[Unit]
+Description=Visibot authenticated camera control web service
+After=network-online.target tailscaled.service
+Wants=network-online.target tailscaled.service
+
+[Service]
+Type=simple
+User=chs
+Group=chs
+WorkingDirectory=/opt/english-class
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/opt/english-class/.env
+ExecStart=/opt/english-class/.venv/bin/python -m pi.vision_api
+Restart=on-failure
+RestartSec=4
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=tmpfs
+SupplementaryGroups=dialout video render
+BindPaths=/home/chs/vision_images
+ReadWritePaths=/home/chs/vision_images
+ReadWritePaths=/var/lib/english-class-edge
+ReadOnlyPaths=/opt/english-class
+
+[Install]
+WantedBy=multi-user.target

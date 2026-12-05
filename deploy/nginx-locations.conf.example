@@ -9,6 +9,13 @@ location /api/ {
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_read_timeout 120s;
 }
+# Visibot公网网页：只提供页面，数据仍由上面的/api/鉴权中继。
+# 不与旧vision-web.nginx.example中的Pi直连/vision/块同时安装。
+location /vision/ {
+    proxy_pass http://127.0.0.1:18090;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
 # 每个学生一个显式映射。9101是s001；其他学生复制并修改ID/端口。
 location /students/s001/ {
     proxy_pass http://127.0.0.1:9101/;
@@ -18,3 +25,25 @@ location /students/s001/ {
 }
 # 公共provider接口不可通过反向代理对外暴露。
 location /internal/ { return 404; }
+
+# Inside the HTTPS server, before any broader regex location.
+# Use the actual public API loopback port for this installation.
+location ~ ^/api/vision/devices/[A-Za-z0-9_-]+/speech/asr$ {
+    client_max_body_size 640044;
+    client_body_buffer_size 128k;
+    client_body_timeout 15s;
+    proxy_pass http://127.0.0.1:18090;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Connection "";
+    # Complete the small WAV upload before the application's 10s body deadline.
+    proxy_request_buffering on;
+    proxy_buffering off;
+    proxy_connect_timeout 3s;
+    proxy_send_timeout 10s;
+    proxy_read_timeout 35s;
+    access_log off;
+}

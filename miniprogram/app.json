@@ -5,7 +5,8 @@
     "pages/english-result/index",
     "pages/settings/index",
     "pages/onboarding/index",
-    "pages/scenes/index"
+    "pages/scenes/index",
+    "pages/visibot/index"
   ],
   "window": {
     "navigationBarTitleText": "英语陪练",

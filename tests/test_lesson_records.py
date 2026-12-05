@@ -47,7 +47,7 @@ def test_store_revision_conflict_and_immutable_fields(db):
 
 
 def test_lesson_authentication_roles(client):
-    body = payload()
+    body = LessonRecordInput.model_validate(payload()).model_dump(mode='json')
     assert client.post('/api/lessons?student_id=s001', headers=headers('parent'), json=body).status_code == 403
     assert client.post('/api/lessons?student_id=s001', headers=headers('brain'), json=body).status_code == 200
     assert client.get('/api/lessons?student_id=s001', headers=headers('parent')).status_code == 200

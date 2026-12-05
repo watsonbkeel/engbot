@@ -37,7 +37,7 @@ def failure(request, detail, status, code, headers=None):
                         status_code=status,headers=headers)
 
 
-def create_app(store: Store, providers=None) -> FastAPI:
+def create_app(store: Store, providers=None, *, vision_transport=None) -> FastAPI:
     ssh_host=os.environ.get('PI_SSH_HOST','').strip()
     if os.environ.get('PI_SSH_HOSTS','').strip():
         ssh_host=json.loads(os.environ['PI_SSH_HOSTS'])
@@ -46,13 +46,22 @@ def create_app(store: Store, providers=None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app):
         from .status import probe_loop
+        app.state.visibot_speech_pool=True
         task=asyncio.create_task(probe_loop(store,ssh_host)) if ssh_host else None
+        notifications=asyncio.create_task(app.state.vision_notifications_loop())
         try: yield
         finally:
+            notifications.cancel()
+            with suppress(asyncio.CancelledError):await notifications
             if task:
                 task.cancel()
                 with suppress(asyncio.CancelledError): await task
-    app=FastAPI(title='English Class public service',version=__version__,docs_url=None,redoc_url=None,lifespan=lifespan)
+            from .visibot_speech import VisibotSpeechAdapter
+            speech=getattr(app.state,'visibot_speech',None)
+            if isinstance(speech,VisibotSpeechAdapter):
+                await speech.aclose();app.state.visibot_speech=None
+            app.state.visibot_speech_pool=False
+    app=FastAPI(title='English Class public service',version=__version__,docs_url=None,redoc_url=None,openapi_url=None,lifespan=lifespan)
     app.add_middleware(RequestDiagnostics)
     app.state.store=store
     if providers is None:
@@ -95,6 +104,8 @@ def create_app(store: Store, providers=None) -> FastAPI:
         if not authorization or not authorization.startswith('Bearer '):
             raise HTTPException(401,'缺少课堂访问凭证')
         who=store.authenticate(authorization[7:])
+        if not who and request.url.path.startswith(('/api/vision/','/api/mp/')):
+            who=getattr(app.state,'vision_mp_auth',lambda _:None)(authorization[7:])
         if not who: raise HTTPException(401,'课堂访问凭证无效')
         if who['student_id']!=student_id: raise HTTPException(403,'凭证不属于这个学生')
         request.state.student_tag=student_tag(student_id)
@@ -123,6 +134,10 @@ def create_app(store: Store, providers=None) -> FastAPI:
     def parent(who=Depends(principal)):
         if who['role']!='parent': raise HTTPException(403,'此操作只允许家长端')
         return who
+
+    from .vision_relay import register_vision
+    register_vision(app, parent, ApiProblem, transport=vision_transport,authenticate=store.authenticate,
+                    credential_valid=store.authenticate_digest)
 
     @app.get('/api/capabilities')
     def capabilities(who=Depends(parent)):

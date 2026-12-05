@@ -1,0 +1,22 @@
+[Unit]
+Description=Isolated Visibot outbound WSS tunnel client
+Wants=network-online.target
+After=network-online.target tailscaled.service
+
+[Service]
+Type=simple
+DynamicUser=yes
+LoadCredential=frpc.toml:/etc/visibot-wss/frpc.toml
+ExecStartPre=/usr/bin/sh -c '! /usr/bin/grep -q REPLACE_WITH_A_NEW_LONG_RANDOM_TOKEN "%d/frpc.toml"'
+ExecStart=/usr/local/bin/frpc-pi-ssh -c %d/frpc.toml
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

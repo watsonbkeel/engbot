@@ -1,6 +1,6 @@
 # 安装部署 · v0.3.4
 
-按“公共服务 → 一个学生的文字测试 → 六页小程序 → Pi 耳麦 → 完整语音验收”的顺序部署。已有安装请先看 [UPGRADE.md](UPGRADE.md)，首次安装器会拒绝覆盖已有目录。
+按“公共服务 → 一个学生的文字测试 → 小程序 → Pi 耳麦 → 完整语音验收”的顺序部署。已有安装请先看 [UPGRADE.md](UPGRADE.md)，首次安装器会拒绝覆盖已有目录。小程序目前含原六个课堂页面和新增Visibot任务页；视觉增量部署另见 [VISIBOT_DEPLOYMENT.md](VISIBOT_DEPLOYMENT.md)，软件已部署，自动找物须现场完成物理标定后才能启用，验收见 VISIBOT_FIELD_TEST.md。
 
 本次交付是已完成本地回归的源码包，没有替你改动线上服务、数据库或原 aibot。真实设备、账号、网络和模型输出仍需按第 8 节验收。
 
@@ -134,7 +134,7 @@ sudo .venv/bin/python -m pi.english_voice \
 
 输入 `/start`，按照实际题目作答；尝试“这是什么意思”“我不会说”“再说一次”“I want to stop”，确认帮助后回原任务、停止后有收尾。在小程序分别保存四种模式后重新开始测试。此方式仍调用真实文本模型；缺少配置会明确报错，不使用测试替身。
 
-## 6. 六页小程序
+## 6. 小程序（七页，含Visibot）
 
 微信开发者工具导入 `miniprogram/`。使用自己的合法 AppID 和开发权限，`touristappid` 仅是占位。可以放入本人 `english-env.local.js`，也可以在 onboarding 填课堂根地址、学生 ID 和家长凭证。候选连接通过后才写入本地。
 
@@ -142,7 +142,7 @@ sudo .venv/bin/python -m pi.english_voice \
 
 首次连接 → today 保存配置 → scenes 选模板或生成并编辑 → 返回确认草稿仍在 → 保存 → Pi 开始新一轮 → english-result 查看实际记录。配置只影响下一轮。`scene` 模式无场景时页面应提示；兼容旧客户端强制提交的空场景配置时，脑端使用通用场景。
 
-构建独立目录或非破坏性合入原 WordMaster_SZ 的准确参数见 `python3 scripts/build_miniprogram.py --help` 与小程序内导入说明。所有构建都以本项目六页源码为来源；合并输出必须是新目录，原项目不被覆盖。
+构建独立目录或非破坏性合入原 WordMaster_SZ 的准确参数见 `python3 scripts/build_miniprogram.py --help` 与小程序内导入说明。所有构建都以本项目canonical源码为来源；合并输出必须是新目录，原项目不被覆盖。
 
 ## 7. 安装 Pi 插件
 

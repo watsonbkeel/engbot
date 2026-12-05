@@ -1,0 +1,30 @@
+[Unit]
+Description=Visibot visual-only microphone and speech
+After=network-online.target sound.target english-vision-web.service
+Wants=network-online.target english-vision-web.service
+Conflicts=english-edge.service
+
+[Service]
+Type=simple
+User=english-edge
+Group=english-edge
+SupplementaryGroups=audio dialout video render
+WorkingDirectory=/opt/english-class
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStartPre=/opt/english-class/.venv/bin/python /opt/english-class/scripts/wait_english_audio.py --env /opt/english-class/.env
+TimeoutStartSec=infinity
+ExecStart=/opt/english-class/.venv/bin/python -m pi.visibot_voice --env /opt/english-class/.env
+StateDirectory=english-class-edge
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=4
+TimeoutStopSec=10
+KillMode=control-group
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

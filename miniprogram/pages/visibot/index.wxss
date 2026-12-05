@@ -1,0 +1,5 @@
+@import "../../utils/english-shared.wxss";
+.goal{width:100%;min-height:160rpx;padding:16rpx;box-sizing:border-box;background:#f5f7fb;border-radius:12rpx}
+.task-state{font-weight:600;color:#2f6fed;margin:16rpx 0}
+.event{padding:10rpx 0;border-bottom:1rpx solid #e6eaf0}
+.preview-frame{position:relative;width:100%;aspect-ratio:16/9;background:#111}.preview-frame image{width:100%;height:100%}.center-cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#32e5be;font-size:36rpx}.target-box{position:absolute;border:3rpx solid #32e5be;box-sizing:border-box;pointer-events:none}

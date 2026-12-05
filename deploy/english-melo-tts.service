@@ -1,0 +1,22 @@
+[Unit]
+Description=English class private Melo Chinese and Piper English TTS gateway
+After=network-online.target english-tts.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/english-melo-tts
+EnvironmentFile=/etc/english-class/melo-tts.env
+ExecStart=/opt/english-melo-tts/venv/bin/python /opt/english-melo-tts/melo_tts_service.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

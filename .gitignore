@@ -30,4 +30,5 @@ models/
 
 # WeChat miniprogram private config
 miniprogram/project.private.config.json
+visibot-miniprogram/project.private.config.json
 

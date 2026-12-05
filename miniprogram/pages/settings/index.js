@@ -69,5 +69,6 @@ Page({
   onReonboard() {
     const active=life.begin(this,'modal')
     wx.showModal({title:'重新打开引导',content:'重新验证课堂连接和大模型；验证失败会保留原有连接。',success:r=>{if(r.confirm&&active())wx.reLaunch({url:'/pages/onboarding/index'})}})
-  }
+  },
+  onVisibot() { wx.navigateTo({url:'/pages/visibot/index'}) }
 })

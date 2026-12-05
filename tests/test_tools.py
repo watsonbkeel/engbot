@@ -87,7 +87,7 @@ def test_two_wake_states():
 
 
 def _idle_edge(monkeypatch):
-    from pi.english_voice import Edge
+    from tests.legacy_voice_contract import Edge
     monkeypatch.setenv('BRAIN_URL','https://brain.example');monkeypatch.setenv('EDGE_TOKEN','edge-token-1234567890')
     edge=Edge(play_audio=False,start_worker=False)
     edge.stop_audio=lambda:None
@@ -96,7 +96,7 @@ def _idle_edge(monkeypatch):
 
 def test_local_notice_uses_configured_audio_route(monkeypatch):
     import subprocess
-    from pi import english_voice
+    from tests import legacy_voice_contract as english_voice
     edge=_idle_edge(monkeypatch)
     edge.audio_enabled=True
     played=[]
@@ -112,7 +112,7 @@ def test_local_notice_uses_configured_audio_route(monkeypatch):
 
 
 def test_missing_chat_bridge_gives_local_notice(monkeypatch):
-    from pi.english_voice import Chat,route
+    from tests.legacy_voice_contract import Chat,route
     edge=_idle_edge(monkeypatch)
     notices=[]
     edge.local_message=notices.append
@@ -125,7 +125,7 @@ def test_missing_chat_bridge_gives_local_notice(monkeypatch):
 
 
 def _chat(calls):
-    from pi.english_voice import Chat
+    from tests.legacy_voice_contract import Chat
     def poll(method,path,body=None):
         calls.append((path,body));return {'ok':True,'tts_active':False}
     return Chat(timeout=60,poll=poll)
@@ -138,7 +138,7 @@ def _actions(edge):
 
 
 def test_route_idle_wake_only_goes_to_original_bot(monkeypatch):
-    from pi.english_voice import route
+    from tests.legacy_voice_contract import route
     edge=_idle_edge(monkeypatch);calls=[];chat=_chat(calls)
     assert route(edge,chat,'小陈 同学',0.9,b'RIFF')=='chat'
     assert chat.active and calls==[('/command',{'cmd':'speak_ack'})] and _actions(edge)==[]
@@ -154,7 +154,7 @@ def test_route_idle_wake_only_goes_to_original_bot(monkeypatch):
 
 
 def test_route_idle_speech_without_wake_goes_nowhere(monkeypatch):
-    from pi.english_voice import route
+    from tests.legacy_voice_contract import route
     edge=_idle_edge(monkeypatch);calls=[];chat=_chat(calls)
     assert route(edge,chat,'今天 天气 怎么样',0.9,b'RIFF') is None
     assert route(edge,chat,'小陈 同学',0.5,b'RIFF') is None            # 置信度不够不唤醒
@@ -162,7 +162,7 @@ def test_route_idle_speech_without_wake_goes_nowhere(monkeypatch):
 
 
 def test_route_in_class_wake_only_interrupts(monkeypatch):
-    from pi.english_voice import route
+    from tests.legacy_voice_contract import route
     edge=_idle_edge(monkeypatch);calls=[];chat=_chat(calls)
     edge.active=True;edge.phase='speak';g=edge.generation
     assert route(edge,chat,'小陈 同学',0.9,b'RIFF')=='interrupt'
@@ -174,7 +174,7 @@ def test_route_in_class_wake_only_interrupts(monkeypatch):
 
 
 def test_chat_guard_follows_original_bot_tts(monkeypatch):
-    from pi.english_voice import Chat
+    from tests.legacy_voice_contract import Chat
     import time
     state={'tts':True}
     chat=Chat(timeout=60,poll=lambda m,p,b=None:{'ok':True,'tts_active':state['tts']})
@@ -228,7 +228,7 @@ def test_install_health_check_verifies_it_is_our_service():
 
 
 def test_pi_tick_is_frequent_enough_for_20s_reask_and_brain_has_state_dir():
-    from pi.english_voice import TICK_SECONDS
+    from tests.legacy_voice_contract import TICK_SECONDS
     from english_class.engine import REASK_SECONDS
     assert TICK_SECONDS<=REASK_SECONDS/4
     unit=(Path(__file__).resolve().parents[1]/'deploy/english-brain@.service').read_text()
@@ -236,12 +236,12 @@ def test_pi_tick_is_frequent_enough_for_20s_reask_and_brain_has_state_dir():
 
 
 def test_pi_playback_failure_is_not_silent(monkeypatch):
-    from pi.english_voice import Edge
+    from tests.legacy_voice_contract import Edge
     class FailedPlayer:
         returncode=1
         def communicate(self,*args,**kwargs): pass
         def poll(self): return 1
-    monkeypatch.setattr('pi.english_voice.subprocess.Popen',lambda *a,**k:FailedPlayer())
+    monkeypatch.setattr('tests.legacy_voice_contract.subprocess.Popen',lambda *a,**k:FailedPlayer())
     edge=object.__new__(Edge);edge.audio_enabled=True;edge.playing=False;edge.player=None
     with pytest.raises(RuntimeError,match='播放'):
         edge.play(b'RIFF-test')
@@ -249,7 +249,7 @@ def test_pi_playback_failure_is_not_silent(monkeypatch):
 
 # ---- 第1批：树莓派不丢答案、不拿旧答案判新题、播完上报 ----
 def _edge(monkeypatch):
-    from pi.english_voice import Edge
+    from tests.legacy_voice_contract import Edge
     monkeypatch.setenv('BRAIN_URL','https://brain.example');monkeypatch.setenv('EDGE_TOKEN','edge-token-1234567890')
     edge=Edge(play_audio=True,start_worker=False)
     calls=[];state={'i':0}
@@ -306,7 +306,7 @@ def test_pi_reports_playback_end_after_speaking(monkeypatch):
     assert paths[-2:]==[('/voice/speech',None),('/voice/turn','played')]
 
 def test_pi_dialog_unclear_keeps_queued_answer_but_next_turn_discards_it(monkeypatch):
-    from pi.english_voice import Edge
+    from tests.legacy_voice_contract import Edge
     monkeypatch.setenv('BRAIN_URL','https://brain.example');monkeypatch.setenv('EDGE_TOKEN','edge-token-1234567890')
     edge=Edge(play_audio=True,start_worker=False)
     state={'n':0};calls=[]
@@ -340,7 +340,7 @@ def test_miniprogram_merge_conflicts_fail_before_copy(tmp_path):
     assert not dest.exists()
     assert (src/'utils/page-state.js').read_text()=='original helper'
 
-def test_miniprogram_standalone_build_has_six_pages_and_no_local_credentials(tmp_path):
+def test_miniprogram_standalone_build_has_seven_pages_and_no_local_credentials(tmp_path):
     import subprocess,sys
     from fnmatch import fnmatchcase
     root=Path(__file__).resolve().parents[1];out=tmp_path/'standalone'
@@ -357,7 +357,9 @@ def test_miniprogram_standalone_build_has_six_pages_and_no_local_credentials(tmp
     assert actual==expected
     for relative in sorted(expected):
         assert (out/relative).read_bytes()==(source/relative).read_bytes(),str(relative)
-    assert len(json.loads((out/'app.json').read_text())['pages'])==6
+    assert json.loads((out/'app.json').read_text())['pages'] == [
+        'pages/today/index', 'pages/listening/index', 'pages/english-result/index',
+        'pages/settings/index', 'pages/onboarding/index', 'pages/scenes/index', 'pages/visibot/index']
     assert not (out/'utils/english-env.local.js').exists()
     assert json.loads((out/'project.config.json').read_text())['setting']['urlCheck'] is True
     second=subprocess.run([sys.executable,str(root/'scripts/build_miniprogram.py'),'--output',str(out)],capture_output=True,text=True)

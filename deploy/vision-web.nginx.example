@@ -1,0 +1,9 @@
+# 将本服务仅挂在已存在的 HTTPS server 中；不要直接暴露 8765。
+# 访问网页前，先在安全链路中注入或要求用户提供 VISION_WEB_TOKEN。
+location /vision/ {
+    proxy_pass http://127.0.0.1:8765/;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 45s;
+    proxy_send_timeout 45s;
+}

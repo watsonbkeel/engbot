@@ -61,5 +61,5 @@ printf 'Node.js %s\n%s\n%s\n' "$node_version" "${ffmpeg_version%%$'\n'*}" "${ffp
 "$PYTHON" -m compileall -q english_class pi scripts tests
 "$PYTHON" -m pytest -q
 node --test tests_js/*.test.js
-find miniprogram -name '*.js' -print0 | xargs -0 -n1 node --check
+find miniprogram visibot-miniprogram -name '*.js' -print0 | xargs -0 -n1 node --check
 for script in scripts/*.sh; do bash -n "$script"; done

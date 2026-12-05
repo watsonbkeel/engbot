@@ -1,0 +1,23 @@
+[Unit]
+Description=Visibot private online vision gateway
+After=network-online.target tailscaled.service
+Wants=network-online.target tailscaled.service
+
+[Service]
+Type=simple
+User=english-public
+Group=english-public
+WorkingDirectory=/opt/english-class
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/opt/english-class/visibot-cloud.env
+ExecStart=/opt/english-class/.venv/bin/python -m english_class.vision_cloud
+Restart=on-failure
+RestartSec=4
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

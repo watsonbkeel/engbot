@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""aibot course addon: local Chinese wake/control, English audio sent to own brain.
+"""Retired tests-only classroom voice contract fixture. NOT deployed.
+
+Former aibot course addon: local Chinese wake/control, English audio sent to own brain.
 
 Only this process owns the microphone during course mode. It does not rewrite the
 existing nox files. Stop nox-voice explicitly before enabling this service.
@@ -25,7 +27,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 import httpx
 from english_class.turn_recovery import RECOVERY_TTL_SECONDS, private_json_write
-from .audio import VoiceActivity,find_usb_mic,control_action,split_wake,amplify,WAKE_WORDS
+from pi.audio import VoiceActivity,find_usb_mic,control_action,split_wake,split_vision_wake,amplify,WAKE_WORDS,VISION_WAKE_WORDS
+from pi.vision import Vision,parse_vision_command
+from pi.vision_client import VisionClient,parse_task_intent
 
 LOG=logging.getLogger('english-edge')
 TICK_SECONDS=5
@@ -78,6 +82,57 @@ class Chat:
         self.speak_audio=speak
         self.session_id=uuid.uuid4().hex
         self.until=0.;self.guard_until=0.;self.last_poll=0.;self.history=[];self.muted=False
+        self.vision=VisionClient() if os.environ.get('VISION_UNIFIED_CONTROL','0')=='1' else Vision()
+        self.vision_until=0.
+
+    @property
+    def vision_active(self):
+        return time.monotonic()<self.vision_until
+
+    def leave_vision(self):
+        self.vision_until=0.
+
+    def vision_message(self,text):
+        """Use the existing server voice, never the ordinary-chat LLM or espeak."""
+        started=time.monotonic()
+        try:
+            cached=read_reply_audio(Path(REPLY_AUDIO_DIR)/'vision_ack.wav') if text=='防空营长已就位，请说摄像头指令。' else None
+            if cached and self.speak_audio:
+                self.speak_audio(cached)
+            else:
+                # Piper Chinese G2P reads 营长 as cháng. Use unambiguous 掌
+                # (zhǎng) only in TTS input; wake words/display remain 营长.
+                speech_text=text.replace('防空营长','防空营掌')
+                self._speak_result({'segments':[{'text':speech_text,'language':'zh'}]})
+            return True
+        except Exception as exc:
+            LOG.error('视觉播报失败 type=%s',type(exc).__name__)
+            return False
+        finally:
+            LOG.info('视觉播报 elapsed=%.3fs',time.monotonic()-started)
+            self.guard_until=time.monotonic()+0.6
+
+    def enter_vision(self,announce=True):
+        self.leave()
+        self.vision_until=time.monotonic()+self.timeout
+        LOG.info('进入视觉模式')
+        if announce:
+            self.vision_message('防空营长已就位，请说摄像头指令。')
+            self.vision_until=time.monotonic()+self.timeout
+
+    def say_vision(self,text):
+        if isinstance(self.vision,VisionClient) and parse_task_intent(text):
+            try:
+                return self.vision_message(self.vision.task_text(text))
+            finally:
+                self.vision_until=time.monotonic()+self.timeout
+        command=parse_vision_command(text)
+        if not command:
+            return False
+        try:
+            return self.vision_message(self.vision.execute(command))
+        finally:
+            self.vision_until=time.monotonic()+self.timeout
 
     def local_ack(self):
         """唤醒应答是固定话术“我在，你想聊什么？”，预置在本机直接播。
@@ -114,6 +169,7 @@ class Chat:
 
     def enter(self):
         """听到单独的“小陈同学”：进入/延长聊天。先在本机应一声“我在”，云端只负责建会话。"""
+        self.leave_vision()
         self.until=time.monotonic()+self.timeout;self.guard_until=time.monotonic()+1.5
         ack=self.local_ack()
         if ack and self.speak_audio:
@@ -145,6 +201,8 @@ class Chat:
 
     def guarded(self,now):
         """原机器人正在说话（或刚发出去等它开口）时不收麦克风声音。每 0.25 秒问一次 bridge。"""
+        if self.remote:
+            return now<self.guard_until  # HTTPS chat is synchronous; no legacy bridge polling.
         if now-self.last_poll>=0.25:
             self.last_poll=now
             try:
@@ -403,23 +461,8 @@ class Edge:
                  sum(len(s['text']) for s in segments))
         if self.display_text: print('机器人：'+' '.join(s['text'] for s in segments),flush=True)
         if self.audio_enabled:
-            # 流式接收：边接收边播放，降低感知延迟
-            headers=dict(self.headers)
-            with httpx.Client(timeout=httpx.Timeout(110,connect=10)) as c:
-                with c.stream('POST', self.url+'/voice/speech', 
-                             headers=headers, 
-                             json={'segments':segments,'slow':result.get('slow',False)}) as stream:
-                    if stream.status_code>=400:
-                        stream.read()  # 消耗完响应
-                        try: detail=stream.json().get('detail','请求失败')
-                        except ValueError: detail='请求失败'
-                        raise BrainRequestError(stream.status_code,detail)
-                    
-                    # 流式播放：一次性收完再播（避免分段播放导致 WAV 头解析错误）
-                    # TODO: 真正的流式需要在第一段保留 WAV 头，后续段拼接纯 PCM
-                    data = stream.read()
-                    if generation==self.generation:
-                        self.play(data)
+            data=self.request('/voice/speech',body={'segments':segments,'slow':result.get('slow',False)},raw=True)
+            if generation==self.generation:self.play(data)
         return generation==self.generation
 
     def replay_final(self,item):
@@ -465,6 +508,46 @@ def recognize_chinese(model,wav):
     return result.get('text',''),confidence
 
 
+class ChineseRecognizer:
+    """Reuse and prewarm one decoder; no cross-utterance recognition state.
+
+    Pi measured 1s silence: first decode 1988ms, after Reset 169ms. Recreating
+    the decoder on every utterance was repeatedly paying the cold-start cost.
+    """
+    def __init__(self,model):
+        import vosk
+        self.decoder=vosk.KaldiRecognizer(model,16000)
+        self.decoder.SetWords(True)
+        # Use speech as warm-up as well: silence alone left the first speech
+        # decode cold (Pi cached ack: 3225ms first, 758ms second).
+        cached=read_reply_audio(Path(REPLY_AUDIO_DIR)/'vision_ack.wav')
+        warm_pcm=b'\x00'*32000
+        if cached:
+            try:
+                with wave.open(io.BytesIO(cached),'rb') as w:
+                    if (w.getframerate(),w.getnchannels(),w.getsampwidth())==(16000,1,2):
+                        warm_pcm=w.readframes(w.getnframes())
+            except (wave.Error,EOFError):
+                pass
+        self.decoder.AcceptWaveform(warm_pcm)
+        self.decoder.FinalResult()
+        self.decoder.Reset()
+
+    def __call__(self,wav):
+        started=time.monotonic()
+        try:
+            with wave.open(io.BytesIO(wav),'rb') as w:
+                pcm=w.readframes(w.getnframes())
+            self.decoder.AcceptWaveform(pcm)
+            result=json.loads(self.decoder.FinalResult())
+            words=result.get('result',[])
+            confidence=sum(w.get('conf',0) for w in words)/len(words) if words else 0
+            return result.get('text',''),confidence
+        finally:
+            self.decoder.Reset()
+            LOG.info('本地识别 elapsed=%.3fs',time.monotonic()-started)
+
+
 def recognize_control(model,wav):
     text,confidence=recognize_chinese(model,wav)
     # Control recognition is not constrained to one expected answer.
@@ -472,12 +555,35 @@ def recognize_control(model,wav):
 
 
 def heard_wake(partial:str) -> bool:
-    return any(w in partial.replace(' ','') for w in WAKE_WORDS)
+    return any(w in partial.replace(' ','') for w in WAKE_WORDS+VISION_WAKE_WORDS)
 
 
 def route(edge,chat,text,confidence,wav,question=None):
-    """一段语音的去向。上课优先：课中“小陈同学”只打断播报，不切去聊天。
-    空闲时“小陈同学，学英语”上课，“小陈同学”聊天；聊天中的后续句子转交原机器人，再说“小陈同学，学英语”可直接切到上课。"""
+    """Explicit entries: 防空营长=camera; 小陈同学学英语=lesson.
+
+    Camera mode is separate from normal chat and never consumes lesson answers.
+    A running lesson must acknowledge pause before camera mode can enter.
+    """
+    vision_wake,vision_rest=split_vision_wake(text)
+    vision_active=getattr(chat,'vision_active',False) is True
+    if vision_wake and confidence>=.50 and isinstance(getattr(chat,'vision',None),VisionClient) and (parse_task_intent(vision_rest) or {}).get('action')=='stop':
+        chat.say_vision(vision_rest)
+        return 'vision_stop'
+    if vision_wake and confidence>=(0.45 if vision_rest else 0.60):
+        if edge.starting or isinstance(getattr(edge,'pending',None),dict) or getattr(edge,'busy',False) is True:
+            chat.vision_message('课堂请求尚未确认，请稍候再说防空营长。')
+            return 'vision_wait_lesson'
+        if edge.active and edge.phase!='paused':
+            edge.submit('pause')
+            chat.vision_message('正在暂停英语课堂，播报结束后请再说防空营长。')
+            return 'vision_wait_pause'
+        edge.stop_audio()
+        command=(parse_task_intent(vision_rest) if isinstance(getattr(chat,'vision',None),VisionClient) else None) or (parse_vision_command(vision_rest) if vision_rest else None)
+        chat.enter_vision(announce=command is None)
+        if command:
+            chat.say_vision(vision_rest)
+            return 'vision'
+        return 'vision_enter'
     # 进入类指令（上课/聊天）阈值放宽到 0.60：唤醒词必须说对，但 Vosk 对
     # 真人说话的平均置信度经常在 0.6-0.7 之间，0.70 会把正确的唤醒也丢掉。
     # 课中控制指令（停止/暂停等）保持 0.70，避免误触发。
@@ -493,10 +599,36 @@ def route(edge,chat,text,confidence,wav,question=None):
     elif confidence<0.70:
         action=None
     if action=='start':
+        if vision_active: chat.leave_vision()
         chat.leave()
+        if edge.active and edge.phase=='paused':
+            # Camera expiry/exit must not make the explicit English entry a no-op.
+            edge.submit('resume');LOG.info('返回已暂停的英语课堂')
+            return 'resume'
         if not edge.active and not edge.starting:
             edge.submit('start');LOG.info('进入英语课堂')
         return 'start'
+    if vision_wake:
+        return None  # Low-confidence camera wake never becomes a lesson answer.
+    if vision_active and action=='chat':
+        chat.leave_vision()
+        if chat.enter() is False: chat.leave()
+        return 'chat'
+    if vision_active:
+        if rest in ('退出视觉模式','结束视觉模式','退出摄像头模式','结束','停止','结束练习') and confidence>=0.70:
+            message=chat.vision.task_text('停止任务') if isinstance(getattr(chat,'vision',None),VisionClient) else '已退出摄像头模式。'
+            chat.leave_vision();chat.vision_message(message)
+            return 'vision_exit'
+        if edge.active and edge.phase!='paused':
+            chat.leave_vision()  # A remote lesson resume invalidates camera authority.
+        else:
+            if confidence>=0.50 and (parse_vision_command(rest) or (isinstance(getattr(chat,'vision',None),VisionClient) and parse_task_intent(rest))):
+                chat.say_vision(rest);return 'vision'
+            if confidence>=0.50 and any(k in rest.replace(' ','') for k in ('摄像头','云台','镜头','向左','向佐','向右','向上','向下','左转','右转')):
+                chat.vision_message('摄像头指令没听清，请说明确的方向和角度，例如向左转七十度。')
+                chat.vision_until=time.monotonic()+chat.timeout
+                return 'vision_clarify'
+            return None
     if action=='stop' and edge.starting:
         chat.leave()
         edge.submit('stop')
@@ -505,6 +637,10 @@ def route(edge,chat,text,confidence,wav,question=None):
         if action=='chat': edge.generation+=1;edge.stop_audio();return 'interrupt'
         if action: edge.submit(action);return action
         if edge.phase!='paused': edge.submit(wav=wav,question=question);return 'answer'
+        # An explicitly entered chat may coexist with a paused lesson. Keep
+        # lesson controls above it, but do not swallow subsequent chat speech.
+        if chat.active and (had_wake or confidence>=0.5) and len(rest)>=2:
+            chat.say(rest,had_wake);return 'say'
         return None
     if edge.final_reply is not None and action in ('repeat','stop') and not edge.starting:
         edge.submit(action)
@@ -514,6 +650,7 @@ def route(edge,chat,text,confidence,wav,question=None):
             chat.leave()
             edge.local_message('我在。普通聊天服务尚未连接，请说，小陈同学，学英语，进入英语课堂。')
         return 'chat'
+    # Hardware authority belongs only to the explicit camera wake/mode.
     if chat.active and (had_wake or confidence>=0.5) and len(rest)>=2:
         chat.say(rest,had_wake);return 'say'
     # Idle environmental speech is never sent anywhere.
@@ -527,6 +664,7 @@ def voice_loop(edge,chat=None):
     if not model_path.is_dir(): raise RuntimeError('中文唤醒模型不存在：先安装模型或指向原aibot中文模型目录')
     vosk.SetLogLevel(-1);model=vosk.Model(str(model_path))
     wake=vosk.KaldiRecognizer(model,16000)
+    recognize=ChineseRecognizer(model)
     capture=os.environ.get('CAPTURE_DEVICE','auto')
     if capture=='auto': capture=find_usb_mic()
     gain=float(os.environ.get('MIC_GAIN','1'));threshold=float(os.environ.get('VAD_THRESHOLD','450'))
@@ -541,6 +679,10 @@ def voice_loop(edge,chat=None):
             if not chunk: raise RuntimeError('麦克风采集停止，systemd将重启服务')
             chunk=amplify(chunk,gain)
             now=time.monotonic()
+            if isinstance(getattr(chat,'vision',None),VisionClient) and not edge.playing and not edge.busy and not edge.active and not chat.active:
+                message=chat.vision.poll_message()
+                if message:
+                    chat.vision_message(message);vad.reset();continue
             if edge.playing:
                 was_playing=True;vad.reset()
                 if wake.AcceptWaveform(chunk):
@@ -555,14 +697,14 @@ def voice_loop(edge,chat=None):
             if was_playing:
                 was_playing=False;guard_until=now+0.35;vad.reset();wake=vosk.KaldiRecognizer(model,16000)
             # Chinese stop/pause remains usable while waiting for a network response.
-            if now<guard_until or (not edge.active and chat.active and chat.guarded(now)):
+            if now<guard_until or ((chat.active or getattr(chat,'vision_active',False) is True) and chat.guarded(now)):
                 vad.reset();continue
             was_recording=bool(vad.parts)
             captured_question=copy.deepcopy(edge.last_result or {})
             wav=vad.feed(chunk)
             if not was_recording and (vad.parts or wav): recording_question=captured_question
             if wav:
-                text,confidence=recognize_chinese(model,wav)
+                text,confidence=recognize(wav)
                 # 10 字以内的短句基本都是唤醒/控制指令，记下正文便于排查识别偏差；
                 # 长句是对话正文，只记长度（项目约定不落对话内容）。
                 LOG.info('识别 chars=%d conf=%.2f%s',len(text),confidence,
@@ -570,7 +712,7 @@ def voice_loop(edge,chat=None):
                 route(edge,chat,text,confidence,wav,question=recording_question)
                 recording_question=None
             # 5 秒轮询一次，脑端据此判断 20 秒重问、3 分钟自动暂停（服务器决定，这里不计时）。
-            if now-last_tick>TICK_SECONDS and edge.submit_tick(): last_tick=now
+            if getattr(chat,'vision_active',False) is not True and now-last_tick>TICK_SECONDS and edge.submit_tick(): last_tick=now
     finally:
         proc.terminate()
         try: proc.wait(timeout=3)
@@ -600,4 +742,4 @@ def main():
     except KeyboardInterrupt: pass
     finally: edge.close()
 
-if __name__=='__main__': main()
+

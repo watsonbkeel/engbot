@@ -43,6 +43,7 @@
   </view>
 
   <!-- 关于 -->
+  <view class="card"><view class="card-title">Visibot 视觉任务</view><view class="note">管理已授权设备的目标任务与执行记录。</view><button class="secondary" bindtap="onVisibot">打开视觉任务</button></view>
   <view class="card">
     <view class="card-title">关于</view>
     <view class="note">英语陪练家长端 · 四种练习模式、场景设置、磨耳朵和练习记录。</view>

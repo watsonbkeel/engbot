@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from english_class.brain_api import create_brain
 from english_class.providers import validate_wav, pcm_wav
-from pi.english_voice import BrainRequestError, route
+from tests.legacy_voice_contract import BrainRequestError, route
 from tests.test_v3_reliability import DatabaseIO, EDGE_TOKEN, HEADERS, edge_with_identity, idle_route_edge, pop, turn
 
 

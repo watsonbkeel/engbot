@@ -1,0 +1,19 @@
+# REVIEW TEMPLATE ONLY: replace the placeholder before use. Do not commit secrets.
+serverAddr = "english.bkeel.com"
+serverPort = 443
+loginFailExit = false
+auth.method = "token"
+auth.additionalScopes = ["HeartBeats", "NewWorkConns"]
+auth.token = "REPLACE_WITH_A_NEW_LONG_RANDOM_TOKEN"
+transport.protocol = "wss"
+# frp 0.60 disables certificate verification without trustedCaFile.
+transport.tls.trustedCaFile = "/etc/ssl/certs/ca-certificates.crt"
+transport.tls.serverName = "english.bkeel.com"
+
+[[proxies]]
+name = "visibot-camera-wss"
+type = "tcp"
+# This is the Pi's own local Tailscale interface, not a remote relay.
+localIP = "100.73.202.93"
+localPort = 8765
+remotePort = 18765

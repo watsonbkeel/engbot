@@ -1,0 +1,43 @@
+{
+  "pages": [
+    "pages/framing/index",
+    "pages/photos/index",
+    "pages/device/index",
+    "pages/bind/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "Visibot 取景助手",
+    "navigationBarBackgroundColor": "#0b1220",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#0b1220"
+  },
+  "tabBar": {
+    "color": "#99a8c1",
+    "selectedColor": "#4fd1c5",
+    "backgroundColor": "#121d31",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/framing/index",
+        "text": "取景",
+        "iconPath": "assets/frame.png",
+        "selectedIconPath": "assets/frame-active.png"
+      },
+      {
+        "pagePath": "pages/photos/index",
+        "text": "照片",
+        "iconPath": "assets/photo.png",
+        "selectedIconPath": "assets/photo-active.png"
+      },
+      {
+        "pagePath": "pages/device/index",
+        "text": "设备",
+        "iconPath": "assets/device.png",
+        "selectedIconPath": "assets/device-active.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "darkmode": true,
+  "sitemapLocation": "sitemap.json"
+}

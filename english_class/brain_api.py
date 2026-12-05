@@ -294,34 +294,14 @@ def create_brain(io,edge_token:str,student_prompt:str='',practice_size:int=3,sta
     async def speech(body:SpeechInput):
         speed=learner_stage(tutor.config.get('grade'))[0].split()[0]
         started=time.monotonic()
-        
-        async def stream_pcm():
-            """流式生成 PCM 数据：逐段合成，立刻 yield"""
-            try:
-                async for pcm_chunk in io.speak_stream([x.model_dump() for x in body.segments], body.slow, speed=speed):
-                    yield pcm_chunk
-            except (ServiceError, ValueError) as exc:
-                LOG.error('tts_speech error: %s', exc)
-                raise
-        
-        # 先 yield WAV 头（44 字节，采样数设为最大值占位，客户端自行修正或忽略）
-        wav_header = b'RIFF' + (0xFFFFFFFF - 8).to_bytes(4, 'little') + b'WAVEfmt ' + \
-                     (16).to_bytes(4, 'little') + (1).to_bytes(2, 'little') + (1).to_bytes(2, 'little') + \
-                     (16000).to_bytes(4, 'little') + (32000).to_bytes(4, 'little') + \
-                     (2).to_bytes(2, 'little') + (16).to_bytes(2, 'little') + b'data' + \
-                     (0xFFFFFFFF - 44).to_bytes(4, 'little')
-        
-        async def generate():
-            yield wav_header
-            total_bytes = 0
-            async for chunk in stream_pcm():
-                total_bytes += len(chunk)
-                yield chunk
-            LOG.info('tts_speech segments=%d bytes=%d ms=%d', 
-                     len(body.segments), total_bytes, int((time.monotonic()-started)*1000))
-        
-        return StreamingResponse(generate(), media_type='audio/wav', 
-                                headers={'Cache-Control':'no-store', 'X-Accel-Buffering':'no'})
+        try:
+            # PublicClient's authenticated contract returns a complete WAV.
+            # Finish upstream before sending 200 so TTS errors remain errors.
+            audio=await io.speak([x.model_dump() for x in body.segments],body.slow,speed=speed)
+        except ServiceError as exc:
+            raise HTTPException(503,'语音合成暂时不可用，请稍后重试') from exc
+        LOG.info('tts_speech segments=%d bytes=%d ms=%d',len(body.segments),len(audio),int((time.monotonic()-started)*1000))
+        return Response(audio,media_type='audio/wav',headers={'Cache-Control':'no-store'})
 
     @app.post('/voice/push',dependencies=[Depends(auth)])
     async def legacy_push(request:Request):
