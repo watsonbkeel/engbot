@@ -106,7 +106,12 @@ def test_voice_hot_switch_releases_old_stream_and_can_restore_usb(tmp_path,monke
     import pi.visibot_voice as m
     route=tmp_path/'route.json';monkeypatch.setenv('VISION_AUDIO_FILE',str(route));monkeypatch.setenv('VOSK_ZH_PATH',str(tmp_path));monkeypatch.setenv('CAPTURE_DEVICE','auto')
     monkeypatch.setitem(sys.modules,'vosk',SimpleNamespace(SetLogLevel=lambda _:None,Model=lambda _:None))
-    monkeypatch.setattr(m,'ChineseRecognizer',Mock());monkeypatch.setattr(m,'Speech',Mock())
+    monkeypatch.setattr(m,'ChineseRecognizer',Mock())
+    class SpeechStub:
+        def __init__(self,*args,**kwargs):
+            self.epoch=0;self.refresh_pending_epoch=None;self.refresh_completed=None
+            self.clear_pending=Mock();self.interrupt=Mock();self.close=Mock();self.say=Mock()
+    monkeypatch.setattr(m,'Speech',SpeechStub)
     # Keep a real class boundary: CommandPipeline installs the shared session lock.
     class VoiceStub:
         def __init__(self,**kwargs):

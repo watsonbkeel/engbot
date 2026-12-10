@@ -309,13 +309,15 @@ def test_model_ignored_weak_noise_preserves_bounded_wake_opportunity(monkeypatch
 
 
 def test_unavailable_intent_has_one_fixed_prompt_and_never_local_fallback(monkeypatch):
-    from pi.visibot_prompts import PROMPTS
+    import time
+    from pi.visibot_prompts import PROMPTS, REFRESH_HINT
     pipeline,client,voice,speech,calls=intent_pipeline(monkeypatch,None)
     monkeypatch.delenv('VISIBOT_SPEECH_TOKEN')
     try:
         assert not voice.handle('防空营长找手机',None)
         assert voice.until==0 and not calls
-        speech.say.assert_called_once_with(PROMPTS['intent_unavailable'])
+        assert [call.args[0] for call in speech.say.call_args_list] == [PROMPTS['intent_unavailable'],*REFRESH_HINT]
+        assert voice.refresh_until>time.monotonic()
         client.task_text.assert_not_called();client.execute.assert_not_called()
     finally:pipeline.close()
 

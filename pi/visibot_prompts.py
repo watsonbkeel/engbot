@@ -73,6 +73,19 @@ FRAGMENTS = {
     'total_prefix':'共拍', 'total_suffix':'个，正在返回原位。',
 }
 
+# Recovery sentences use bounded dynamic TTS, preserving the installed fixed
+# prompt catalog and its exact audio manifest during an incremental upgrade.
+REFRESH_HINT = ('如需启动新任务，', '请说“刷新任务”。')
+REFRESH_READY = '刷新完成，请说新任务。'
+REFRESH_WORKING = '正在刷新，请稍候。'
+REFRESH_FAILURES = frozenset(PROMPTS[key] for key in (
+    'repeat','not_ready','frame_unavailable','camera_open_failed','control_busy',
+    'pending_paused','pending_queued','pending_interrupted','pending_confirmation',
+    'pending_stopping','pending_running','controller_busy','reconnect_failed',
+    'need_stop','intent_clarify','intent_unavailable','identity_unsupported','asr_error','busy',
+    'reference_needed','operation_error','failed','light_error','connection_lost',
+    'partial','uncertain','not_found','not_found_returned','handoff_blocked','handoff_unknown','handoff_changed'))
+
 
 def prompt_catalog():
     return {**PROMPTS, **FRAGMENTS}

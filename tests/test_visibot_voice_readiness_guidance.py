@@ -5,7 +5,7 @@ import pytest
 
 from pi.vision_client import VisionClient,parse_task_intent
 from pi.visibot_voice import VisualVoice, Speech
-from pi.visibot_prompts import PROMPTS, speech_text
+from pi.visibot_prompts import PROMPTS, REFRESH_HINT, speech_text
 
 
 @pytest.mark.parametrize('status,expected,reason',[
@@ -29,7 +29,8 @@ def test_spoken_preflight_is_specific_local_and_does_not_leave_task_or_open_sess
     voice=VisualVoice(client=client,speak=spoken.append)
     with caplog.at_level('INFO',logger='visibot-voice'):
         voice.handle('防空营长，找到手机',None)
-    assert spoken==[expected]
+    assert spoken==[expected,*REFRESH_HINT]
+    assert voice.refresh_until>time.monotonic()
     assert speech_text(expected)==expected and len(expected)<=16
     assert expected in PROMPTS.values(), 'Fixed response must use the local prompt pack'
     assert reason in caplog.text

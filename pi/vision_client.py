@@ -16,7 +16,7 @@ from queue import Queue, Empty
 from threading import Thread, local, RLock, Event
 
 import httpx
-from .visibot_prompts import PROMPTS, accepted_goal, speech_text, photo_count, returning_count
+from .visibot_prompts import PROMPTS, REFRESH_READY, accepted_goal, speech_text, photo_count, returning_count
 
 LOG = logging.getLogger('visibot-voice')
 
@@ -125,9 +125,23 @@ def parse_explicit_manual(text):
     return parse_vision_command(text)
 
 
+def is_refresh_command(text):
+    """A complete affirmative four-syllable recovery command, tones ignored."""
+    if non_command_context(text):return False
+    if re.search(r'不要|不用|不想|别|是否|能否|吗|么|[?？]',text):return False
+    compact=re.sub(r'[\s，。！？,.!?、;；:：]','',text)
+    compact=re.sub(r'^(?:请|帮我|麻烦)','',compact)
+    if len(compact)!=4:return False
+    from pypinyin import lazy_pinyin
+    syllables=lazy_pinyin(compact)
+    return all(actual in allowed for actual,allowed in zip(syllables,
+        ({'shua','sua'},{'xin','xing'},{'ren','reng'},{'wu'}))) and len(syllables)==4
+
+
 def parse_control_intent(text):
     """Only deterministic controls, explicit refusal and reference selection."""
     if non_command_context(text):return None
+    if is_refresh_command(text):return {'action':'refresh'}
     compact=re.sub(r'[\s，。！？,.!?、;；:：]','',text)
     controls={'停止':'stop','结束':'stop','暂停':'pause','继续':'resume',
               '停止任务':'stop','结束任务':'stop','停止视觉任务':'stop','暂停任务':'pause','继续任务':'resume',
@@ -652,6 +666,81 @@ class VisionClient:
         if result.get('ok') is not True:raise VisionControlError(PROMPTS['operation_error'])
         return result
 
+    def refresh_task(self):
+        """Cancel one observed round, settle, re-read position, then await a NEW goal.
+
+        Never replays an old pending goal or an uncertain write. Conditional
+        stop cannot cancel a restarted round. An idle-only transfer acquires
+        control after settlement; every later action retains owner/epoch gates.
+        """
+        from .vision_startup import MESSAGES
+        self.last_error=None
+        self.clear_pending_goal();self._cancel_monitor()
+        with self._watch_lock:
+            self.watching_task=False;self.watched_id=None;self.terminal_epoch=None
+            while self.poll_message() is not None:pass
+        lease_generation=None
+        try:
+            status=self.request('GET','/api/status')
+            active=status.get('active_task');ident=None
+            if active:
+                ident=active['task_id'];generation=active['generation']
+                self.request('POST','/api/tasks/'+ident+'/control',{
+                    'request_id':uuid.uuid4().hex,'action':'stop','expected_generation':generation})
+            deadline=time.monotonic()+getattr(self,'refresh_settle_seconds',25.);delay=.1
+            while True:
+                self.check_current()
+                status=self.request('GET','/api/status')
+                active=status.get('active_task')
+                if active and (active.get('task_id')!=ident or active.get('state')!='stopping'):
+                    raise VisionControlError(PROMPTS['control_busy'])
+                if not active and status.get('operation_in_progress') is False:break
+                if time.monotonic()>=deadline:raise VisionControlError(PROMPTS['pending_stopping'])
+                self._watch_wait(Event(),min(delay,max(0,deadline-time.monotonic())))
+                delay=min(.8,delay*2)
+            # Explicit refresh authorizes transfer only after all work is idle.
+            # The server rechecks task/action state under its ownership locks.
+            with self._lease_lock:
+                result=self.request('POST','/api/operator',{'idle_takeover':True})
+                if result.get('operator') is not True:raise VisionControlError(PROMPTS['controller_busy'])
+                self._lease_generation+=1;lease_generation=self._lease_generation
+            status=self.request('GET','/api/status')
+            if (status.get('active_task') or status.get('operation_in_progress') is not False
+                    or (status.get('operator') or {}).get('operator') is not True):
+                raise VisionControlError(PROMPTS['control_busy'])
+            if status.get('lights_on') is not False:
+                self._idle_command([{'action':'lights','on':False}])
+                status=self.request('GET','/api/status')
+                if status.get('lights_on') is not False:raise VisionControlError(PROMPTS['light_error'])
+            # Re-read even a previously ready pose: refresh must not rely on
+            # a failed movement's old software coordinates. No motion here.
+            self.request('POST','/api/startup-check')
+            status=self.request('GET','/api/status')
+            if not self._idle_position_safe(status):
+                code=(status.get('startup_check') or {}).get('code')
+                raise VisionControlError(MESSAGES.get(code,PROMPTS['not_ready'])
+                    if code not in ('ready','checking') else PROMPTS['not_ready'])
+            if (status.get('active_task') or status.get('operation_in_progress') is not False
+                    or status.get('lights_on') is not False
+                    or (status.get('operator') or {}).get('operator') is not True):
+                raise VisionControlError(PROMPTS['control_busy'])
+            home=status['default_center']
+            if (status['x'],status['y'])!=(home['x'],home['y']):
+                self._idle_command([{'action':'move','direction':'center','angle':0}])
+            status=self.request('GET','/api/status')
+            if (not self._idle_position_safe(status) or status.get('active_task')
+                    or status.get('operation_in_progress') is not False or status.get('lights_on') is not False
+                    or (status.get('x'),status.get('y'))!=(home['x'],home['y'])):
+                raise VisionControlError(PROMPTS['operation_error'])
+            self.close_idle_camera(lease_generation)
+            return VoiceReply(REFRESH_READY,(REFRESH_READY,),keep_session=True)
+        except VisionControlError as exc:
+            self.last_error=str(exc)
+            return self.last_error
+        except (httpx.HTTPError,RuntimeError,ValueError,KeyError,TypeError):
+            self.last_error=PROMPTS['operation_error'];return self.last_error
+        finally:self.release_idle_control(lease_generation)
+
     def idle_timeout_recover(self):
         """Stop only this voice watch, settle light/action state, then center.
 
@@ -823,6 +912,7 @@ class VisionClient:
         try:
             if 'handoff_goal' in intent:return self.replace_pending_goal(intent['handoff_goal'],progress=progress)
             if 'action' in intent:
+                if intent['action']=='refresh':return self.refresh_task()
                 if intent['action']=='replace_pending':return self.replace_pending_goal(progress=progress)
                 if intent['action'] == 'stop':
                     self.clear_pending_goal()

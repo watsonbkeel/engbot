@@ -10,7 +10,7 @@ from unittest.mock import Mock
 import httpx
 import pytest
 
-from pi.visibot_prompts import PROMPTS
+from pi.visibot_prompts import PROMPTS, REFRESH_HINT
 from pi.visibot_voice import CommandPipeline, VisualVoice, VOICE_SESSION_SECONDS
 from pi.vision_client import VisionClient
 from tests.test_visibot_speech_v12 import wav_bytes
@@ -112,7 +112,7 @@ def test_actual_owner_side_effects_remain_serialized(caplog):
             assert voice.handle('寻找润肤露',None,epoch=9)
         assert client.task_text.call_count==1
         assert client.resolve_intent.call_count==2
-        assert speech.say.call_args.args==(PROMPTS['busy'],)
+        assert [call.args[0] for call in speech.say.call_args_list][-3:]==[PROMPTS['busy'],*REFRESH_HINT]
         assert 'reason=execution_inflight' in caplog.text and 'epoch=9' in caplog.text
         assert '润肤露' not in caplog.text
     finally:release.set();first.join(2)

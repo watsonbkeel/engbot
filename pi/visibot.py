@@ -108,6 +108,9 @@ class ControlInput(Input):
         if self.action=='cancel_unstarted':
             if self.expected_generation is None or self.expected_revision is None:
                 raise ValueError('取消未启动目标须提供原始任务代次和事件版本')
+        elif self.action=='stop':
+            if self.expected_revision is not None:
+                raise ValueError('条件停止仅比较任务代次')
         elif self.expected_generation is not None or self.expected_revision is not None:
             raise ValueError('仅取消未启动目标可携带清理版本条件')
         if self.execution_mode and self.action not in ('start','restart'):
@@ -435,6 +438,10 @@ class TaskCoordinator:
                 return old
             task = self.store.view(con, task_id)
             state, action = task['state'], payload['action']
+            if action=='stop' and payload.get('expected_generation') is not None:
+                self.check_request()
+                if task['generation']!=payload['expected_generation']:
+                    raise TaskError('任务代次已变化，未停止新一轮任务')
             if action=='cancel_unstarted':
                 revision=(task['events'] or [{}])[-1].get('sequence',0)
                 if (task['generation'],revision)!=(payload['expected_generation'],payload['expected_revision']):

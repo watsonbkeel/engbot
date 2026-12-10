@@ -473,6 +473,10 @@ def create_app(vision: Vision | None = None, token: str | None = None) -> FastAP
     def calibration(body:CalibrationInput):
         return runtime().calibrate(body.model_dump())
 
+    @app.post('/api/startup-check',dependencies=[Depends(auth),Depends(operator)])
+    def retry_startup_check(x_vision_client:str|None=Header(default=None)):
+        return runtime().refresh_position(x_vision_client)
+
     @app.get('/api/assets/{name}',dependencies=[Depends(auth)])
     def asset(name:str):
         if not re.fullmatch(r'(?:task|observation)_[a-f0-9]{32}\.jpg',name):raise HTTPException(404,'图像不存在')

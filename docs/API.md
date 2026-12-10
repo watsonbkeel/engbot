@@ -1,5 +1,13 @@
 > 2026-12-02 音量修正：MCP01的PCM,1是总音量，现按USB描述符关联总音量与左右声道；接口字段不变，旧output_id需刷新。见[音量说明](VISIBOT_VOLUME.md)。
 
+## 2026-12-09 刷新任务兼容增量（Pi已部署，公网可选组合待同步）
+
+`ControlInput.action=stop`可携带已有可选字段`expected_generation`（严格正整数）；该组合不接受`expected_revision`。Pi在写事务内重检语音轮次及任务generation，变化则409，不停止新轮次。原不带条件的停止和`cancel_unstarted`合同保持。源码中的公网家长/小程序鉴权中继使用同一模型验证并透传；公网生产尚未部署这个可选组合，客户端现有停止请求无需变动。
+
+Pi新增`POST /api/startup-check`，无业务正文，沿用设备Bearer、匹配设备及`X-Vision-Client`；要求当前有效operator、无未结束任务/在途动作、启用`pan_tilt_feedback`。成功/检查失败返回现有Runtime状态结构，由`startup_check`和`execution_ready`表示结果；401未授权，409占用/不支持。它只重新读取真实位置，不开相机、运动或改写配置。旧语音、停止、控制端变化、服务关闭时迟到反馈不恢复ready。`GET /status`不触发复查。
+
+该入口只由Pi本机语音刷新使用，不发布公网中继，不注册课堂brain路由，不增加provider权限。两套小程序及网页继续显示已有状态字段，无新增API响应字段。语音刷新是“条件停止→收尾→关灯→复查→安全回中→等待新目标”，不创建历史暂存目标。细节、音频兼容及部署范围见[刷新任务](VISIBOT_REFRESH.md)。
+
 ## 2026-12-05 语音空闲20秒收尾（无新增接口字段，已定向部署）
 
 Pi语音客户端在20秒等待窗口到期后，只对自己仍在监控且仍持有控制权的同一任务调用现有`POST /api/tasks/{id}/control` stop；任务或控制端已变化时不发送停止。它用现有任务详情与`GET /api/status`等待终态、`operation_in_progress=false`及灯光收尾确认，再通过普通`POST /api/operator`申请控制权，必要时用现有`POST /api/commands`先关灯、后回保存中位。回中要求`execution_ready/calibrated`可信，当前位置和`default_center`都在现有calibration范围内。没有takeover、任务恢复、动作重放、新路由、新字段或brain/parent权限变化。

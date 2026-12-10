@@ -209,7 +209,31 @@ class Runtime:
             self.startup_thread=Thread(target=self._startup_feedback,args=(epoch,),daemon=True)
             self.startup_thread.start()
 
-    def _startup_feedback(self,epoch):
+    def refresh_position(self,client):
+        """Explicit idle-owner retry; status reads never trigger hardware IO."""
+        with self.lock,self.owner.hardware_lock:
+            with self.owner.lock,self.operator.lock,self.owner.store.connect() as con:
+                self.owner.check_request()
+                self.owner.writable()
+                if not self.operator.view(client)['operator']:
+                    raise TaskError('请先取得空闲控制权',409)
+                if self.owner._active(con) or self.owner.inflight or self.owner.manual_inflight:
+                    raise TaskError('请先等待任务与动作结束',409)
+                if os.environ.get('VISION_STARTUP_CHECK')!='pan_tilt_feedback':
+                    raise TaskError('该设备未启用真实位置反馈，请现场确认位置',409)
+                identity=self.operator.control_identity()
+                self.owner.manual_epoch+=1;epoch=self.owner.manual_epoch
+                self.vision.web_calibrated=False;self.calibration.confirmed_this_process=False
+                self.startup_check={'state':'checking','code':'checking','message':'正在开机自检，请稍候。'}
+            def guard():
+                self.owner.check_request()
+                if identity!=self.operator.control_identity() or not self.operator.view(client)['operator']:
+                    from .vision_startup import StartupError
+                    raise StartupError('cancelled')
+            self._startup_feedback(epoch,guard=guard)
+            return self.status()
+
+    def _startup_feedback(self,epoch,*,guard=None):
         from .vision_startup import MESSAGES,StartupError,read_position,position
         # Use the same locks as manual/task actions. Do not resume or cancel
         # recovered tasks: reading encoders is independent of task ownership.
@@ -217,6 +241,7 @@ class Runtime:
             claimed=False
             try:
                 with self.owner.lock:
+                    if guard:guard()
                     if self.closed.is_set() or self.owner.manual_epoch!=epoch:raise StartupError('cancelled')
                     if self.owner.inflight or self.owner.manual_inflight:raise StartupError('unavailable')
                     self.owner.manual_inflight=True;claimed=True
@@ -234,6 +259,7 @@ class Runtime:
                 # Retry only fresh read-only feedback, never an actuator action.
                 for attempt in range(3):
                     with self.owner.lock:
+                        if guard:guard()
                         if self.closed.is_set() or self.owner.manual_epoch!=epoch:raise StartupError('cancelled')
                     try:
                         measured=position(read_position(self.calibration.path.parent))
@@ -246,6 +272,7 @@ class Runtime:
                 if (not c['x_min']<=measured['pan']<=c['x_max']
                         or not c['y_min']<=measured['tilt']<=c['y_max']):raise StartupError('outside_range')
                 with self.owner.lock:
+                    if guard:guard()
                     if self.closed.is_set() or self.owner.manual_epoch!=epoch:raise StartupError('cancelled')
                     self.vision.x,self.vision.y=round(measured['pan']),round(measured['tilt'])
                     self.vision.web_calibrated=True
